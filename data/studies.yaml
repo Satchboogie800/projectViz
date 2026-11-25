@@ -1,0 +1,34 @@
+cutoff_plane:
+  title: "Evaluation of the head-model cutoff plane"
+  runs: [Z_off_50, Z_off_100, Z_off_150, Z_off_200, Z_off_250, Z_off_300]
+  reference: Z_off_300
+  x: Cutoff Position
+  xlabel: "Cutoff plane position (mm)"
+  plot: overview
+  categorical: false
+
+S_convergence:
+  title: "Evaluation of different ΔS convergence criteria"
+  runs: [Z_off_200, S_con_002, S_con_001, S_con_0005]
+  reference: S_con_0005
+  x: S Convergence
+  xlabel: "Max ΔS"
+  plot: overview
+  categorical: true
+
+solver:
+  title: "Direct vs. iterative solver"
+  runs: [S_con_002, Iter_test]
+  reference: S_con_002
+  x: Solver
+  xlabel: "Solver"
+  plot: bars
+
+mesh_operations:
+  title: "Comparison of manual mesh resolutions"
+  runs: [Iter_test, Mesh_18_12, Mesh_15_9, Mesh_12_6]
+  reference: Mesh_12_6
+  x: Mesh Operations
+  xlabel: "Max. edge length broad / fine (mm)"
+  plot: overview
+  categorical: true
