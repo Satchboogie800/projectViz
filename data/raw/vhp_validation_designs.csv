@@ -1,14 +1,14 @@
 Run,Design,Cutoff Position,S Convergence,Mesh Operations,Solver
-Z_off_50,,50,0.03,None,Direct
-Z_off_100,,100,0.03,None,Direct
-Z_off_150,,150,0.03,None,Direct
-Z_off_200,,200,0.03,None,Direct
-Z_off_250,,250,0.03,None,Direct
-Z_off_300,,300,0.03,None,Direct
-S_con_002,,200,0.02,None,Direct
-S_con_001,,200,0.01,None,Direct
-S_con_0005,,200,0.005,None,Direct
-Iter_test,,200,0.02,None,Iterative
+Z_off_50,,50,0.03,NoRef,Direct
+Z_off_100,,100,0.03,NoRef,Direct
+Z_off_150,,150,0.03,NoRef,Direct
+Z_off_200,,200,0.03,NoRef,Direct
+Z_off_250,,250,0.03,NoRef,Direct
+Z_off_300,,300,0.03,NoRef,Direct
+S_con_002,,200,0.02,NoRef,Direct
+S_con_001,,200,0.01,NoRef,Direct
+S_con_0005,,200,0.005,NoRef,Direct
+Iter_test,,200,0.02,NoRef,Iterative
 Mesh_18_12,,200,0.02,18/12,Iterative
 Mesh_15_9,,200,0.02,15/9,Iterative
 Mesh_12_6,,200,0.02,12/6,Iterative
