@@ -25,10 +25,10 @@ DISPLAY_NAMES = {
     "Mesh_18_12": "18/12 mm", "Mesh_15_9": "15/9mm", "Mesh_12_6": "12/6 mm",
 }
 STUDY_DISPLAY_NAMES = {
-    "S_convergence": {          # <- replace with your actual study key
+    "S_convergence": {
         "Z_off_200": "ΔS = 0.03",
     },
-    "solver": {                 # example, if you want it there too
+    "solver": {
         "S_con_002": "Direct solver",
     },
     "mesh_operations": {
@@ -39,7 +39,6 @@ STUDY_DISPLAY_NAMES = {
 def label(name, study=None):
     override = STUDY_DISPLAY_NAMES.get(study, {})
     return override.get(name, DISPLAY_NAMES.get(name, name))
-
 
 QUANTITY_NAMES = {
     "SAR_norm_CSF": r"Avg SAR$_{1g}$ / $B_{1+}^2$ (CSF)",

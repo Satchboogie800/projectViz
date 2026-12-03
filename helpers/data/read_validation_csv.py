@@ -13,7 +13,6 @@ def read_validation_csvs():
     """
     Reads the CSF Files containing run descriptions and evaluation values
     """
-
     runs_df = pd.read_csv(DESIGNS_FILE)
     values_df = pd.read_csv(VALUES_FILE)
     return runs_df, values_df
