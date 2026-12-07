@@ -6,6 +6,8 @@ from helpers.data import read_validation_csv as rvc
 from pathlib import Path
 plt.rcParams["figure.dpi"] = 300
 
+import helpers.visualizing.plot_helper as ph
+
 FIGURE_DIR = rvc.PROJECT_ROOT / "figures"
 TISSUES = ["GM", "Eye", "CSF"]
 TISSUE_COLOR = {"GM" : "C0", "Eye" : "C1", "CSF" : "C2"}
@@ -46,29 +48,6 @@ QUANTITY_NAMES = {
     "SAR_norm_max": r"Max SAR$_{1g}$ / $B_{1+}^2$",
 }
 
-def annotate_steps(ax, x, y, color="C0", fmt="{:+.2f} %",
-                   hlines=False, x_off = 0, y_off=6):
-    x = np.asarray(x, dtype=float)
-    y = np.asarray(y, dtype=float)
-    order = np.argsort(x)
-    x, y = x[order], y[order]
-
-    if hlines:
-        for yi in y:
-            ax.axhline(yi, ls="--", lw=0.8, color=color, alpha=0.4)
-
-    n_seg = len(x) - 1
-
-    for i in range(n_seg):
-        pct = (y[i + 1] - y[i]) / y[i] * 100
-        xm, ym = (x[i] + x[i + 1]) / 2, (y[i] + y[i + 1]) / 2
-
-        angle = 0
-
-        ax.annotate(fmt.format(pct), (xm, ym),
-                    textcoords="offset points", xytext=(x_off, y_off),
-                    ha="center", va="center", fontsize=8, color=color,
-                    rotation=angle, rotation_mode="anchor")
 
 def get_x(df, cfg):
     """x positions and tick labels for a study."""
@@ -89,7 +68,7 @@ def plot_overview(df, cfg):
     ax = axs[0,0]
     for tissue in TISSUES:
         ax.plot(x, df[f"SAR_avg_{tissue}"], marker="o", label=tissue, color=TISSUE_COLOR[tissue])
-        annotate_steps(ax, x, df[f"SAR_avg_{tissue}"], color=TISSUE_COLOR[tissue])
+        ph.annotate_steps(ax, x, df[f"SAR_avg_{tissue}"], color=TISSUE_COLOR[tissue])
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"Avg $SAR_{1g}$  $\left[\frac{W}{kg}\right]$")
@@ -97,7 +76,7 @@ def plot_overview(df, cfg):
 
     ax = axs[0,1]
     ax.plot(x, df["B1p"], marker="o")
-    annotate_steps(ax, x, df["B1p"], color="C0")
+    ph.annotate_steps(ax, x, df["B1p"], color="C0")
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"$B_{1p} \quad  [µT]$")
@@ -107,7 +86,7 @@ def plot_overview(df, cfg):
     for tissue in TISSUES:
         ax.plot(x, df[f"SAR_avg_{tissue}"]/df["B1p"]**2,
                 marker="o", label=tissue, color=TISSUE_COLOR[tissue])
-        annotate_steps(ax, x, df[f"SAR_avg_{tissue}"]/df["B1p"]**2,
+        ph.annotate_steps(ax, x, df[f"SAR_avg_{tissue}"]/df["B1p"]**2,
                        color=TISSUE_COLOR[tissue])
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
@@ -116,7 +95,7 @@ def plot_overview(df, cfg):
 
     ax = axs[1,1]
     ax.plot(x, df["Max_SAR"]/df["B1p"]**2, marker="o", color="C0")
-    annotate_steps(ax, x, df["Max_SAR"]/df["B1p"]**2, color="C0")
+    ph.annotate_steps(ax, x, df["Max_SAR"]/df["B1p"]**2, color="C0")
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"$\frac{Max SAR_{1g}}{B_{1+}^2} \quad \left[\frac{W}{kg\cdot\mu T^2} \right]$", fontsize=14)
