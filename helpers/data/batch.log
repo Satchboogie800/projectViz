@@ -1,0 +1,214 @@
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 9:58:30  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+[warning] Electronics Desktop cannot be closed right now because it is being used by another application, script or extension wizard.
+
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:06:19  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+The project 'Project2' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 50270. 
+        [info] The project 'Project2' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+Stopping Batch Run: 10:06:48  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:09:34  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 63201. 
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (10:10:05 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (10:10:05 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 10:11:49  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:11:56  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+The project 'vhp_lhs_datacollection' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 57936. 
+        [info] The project 'vhp_lhs_datacollection' has been edited and/or solved. Do you want to save the changes?
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        lhs_base (Modal Network)
+          [error] Script macro error: Invalid arguement (10:12:30 AM  Dec 09, 2026)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (10:12:28 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (10:12:28 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 10:15:24  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:15:29  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 64538. 
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        lhs_base (Modal Network)
+          [error] Script macro error: Solution is not a property name. (10:16:11 AM  Dec 09, 2026)
+          [error] Script macro error: Solution is not a property name. (10:16:14 AM  Dec 09, 2026)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (10:16:02 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (10:16:02 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (10:16:03 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (10:16:03 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (10:16:03 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (10:16:03 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 10:39:00  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:51:12  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+The project 'vhp_lhs_datacollection' has been edited and/or solved. Do you want to save the changes?
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 55480. 
+        [info] The project 'vhp_lhs_datacollection' has been edited and/or solved. Do you want to save the changes?
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (10:51:44 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (10:51:44 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (10:51:45 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 10:52:42  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 10:57:36  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 61138. 
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (10:58:07 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (10:58:07 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 11:20:58  Dez 09, 2026
+ 
+Ansys Electronics Desktop Version 2023.2.0, Build: 2023-05-16 22:25:19
+Location: C:\Program Files\AnsysEM\v232\Win64\ansysedt.exe
+Non Graphical Mode: No Project??
+Starting Batch Run: 11:21:06  Dez 09, 2026
+Running as user: HABICHT\teds
+Temp directory: C:\Users\tetadmin\AppData\Local\Temp
+Project directory: C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource
+-- Message Window --
+      *Global - Messages
+        [info] GRPC server running on port: 56240. 
+      vhp_lhs_datacollection (C:/Users/teds/Documents/ProjectData/AnsysFiles/AnsysSource/)
+        [info] Project (Materials) vacuum was not found in its original location([user] headTissues), it won't be listed in the Update Definitions dialog (11:22:21 AM  Dec 09, 2026)
+        [info] (Materials) air can be updated with a newer definition from the Materials library. To update, go to Tools->Project Tools->Update Definitions dialog and select "Show Items with newer definitions". (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material blood, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material bodyAverage, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material boneCortical, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material brainGreyMatter, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material brainWhiteMatter, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material cartilage, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebellum, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material cerebrospinalFluid, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material eyeVitrousHumor, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material fatAverageInfiltrated, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material lungInflated, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material skin, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material tongue, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+        [info] While trying to update local material tooth, the original library Human_Body_Only was not found. The local material will be used. (11:22:21 AM  Dec 09, 2026)
+-- Message Window --
+Stopping Batch Run: 11:28:36  Dez 09, 2026

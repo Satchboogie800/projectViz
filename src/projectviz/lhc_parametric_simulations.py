@@ -20,6 +20,7 @@ import shutil
 import time
 import traceback
 from pathlib import Path
+import datetime
 
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
@@ -31,15 +32,17 @@ EXPRESSIONS = ["b1p_center", "b1m_center", "b1p_avg_WM",
 NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
                        "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",
                        "re(Z(2,2))", "im(Z(2,2))", "dB(S(1,1))", "dB(S(2,1))"]
-NETWORK_CATEGORY = "Modal Solution Data"   # "Terminal Solution Data" for terminal designs
+                       
 """
+
+NETWORK_CATEGORY = "Modal Solution Data"   # "Terminal Solution Data" for terminal designs
 FREQ = "64MHz"
 VERSION = "2023.2"
 NON_GRAPHICAL = False
 CORES = 4
 # ----------------------------------------------------------------------------------
 # Test Case
-EXPRESSIONS = ["e_total", "e_avg"]
+EXPRESSIONS = []
 NETWORK_EXPRESSIONS = []
 FREQ = "64MHz"   # = solution frequency of your setup
 
@@ -242,7 +245,7 @@ def run_lhs(setups_csv, aedt_path, design, out_dir=None,
         try:
             for i, s in enumerate(todo, 1):
                 row = {"setup": s["setup"], **s["raw"]}
-                print(f"[{i}/{len(todo)}] {s['setup']}: {s['values']}")
+                print(f"[{i}/{len(todo)}] {s['setup']}: {s['values']} : {datetime.datetime.now().strftime("%H:%M:%S")}")
                 t0 = time.perf_counter()
                 try:
                     for name, val in s["values"].items():
@@ -257,9 +260,9 @@ def run_lhs(setups_csv, aedt_path, design, out_dir=None,
 
                     if not hfss.analyze_setup(setup_name, cores=CORES):
                         raise RuntimeError("analyze_setup returned False")
-
-                    row.update(read_current_variation(hfss, setup_solution, s["values"],
-                                                      expressions, "Fields", with_phase=True))
+                    if expressions:
+                        row.update(read_current_variation(hfss, setup_solution, s["values"],
+                                                          expressions, "Fields", with_phase=True))
                     if network_expressions:
                         row.update(read_current_variation(hfss, setup_solution, s["values"],
                                                           network_expressions, NETWORK_CATEGORY,
@@ -291,10 +294,10 @@ def run_lhs(setups_csv, aedt_path, design, out_dir=None,
 
 if __name__ == "__main__":
     run_lhs(
-        setups_csv=r"C:\Users\teds\Documents\ProjectData\LocalGit\projectViz\data\lhs_test.csv",
-        aedt_path=r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\lhc_test.aedt",
-        design="lhc",
+        setups_csv=r"C:\Users\teds\Documents\ProjectData\LocalGit\projectViz\data\lhs_xyz.csv",
+        aedt_path=r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\vhp_lhs_datacollection.aedt",
+        design="lhs_base1",
         delete_mode="none",   # "none" | "fields" | "all"
         overwrite=True,       # True: fresh results CSV with only the current columns
-        work_copy=True
+        work_copy=False
     )

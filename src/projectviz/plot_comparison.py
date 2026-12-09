@@ -1,6 +1,6 @@
 import math
 from pathlib import Path
-
+import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
@@ -48,7 +48,7 @@ def plot_keys(ax, keys, df1, df2):
         color = f"C{i}"
         ax.plot(x1, df1[study], linestyle="--", color=color)
         ax.plot(x2, df2[study], linestyle="-", label=lab, color=color)
-    ax.legend(loc="upper left")
+    ax.legend()
 
 
 def plot_fig(layout, df1, df2,
@@ -70,9 +70,45 @@ def plot_fig(layout, df1, df2,
     #fig.tight_layout()
     return fig, axs
 
+def mse_scaled(y1, y2):
+    a = np.dot(y1,y2) /np.dot(y2, y2)
+    return np.mean((y1-a*y2)**2), a
 
+def find_similarities(df1, df2):
+    columns = df1.columns
+    x1 = df1[columns[0]]
+    x2 = df2[df2.columns[0]]
+    dx2 = x2.iloc[1] - x2.iloc[0]
+    for col in columns:
+        if col in df2.columns:
+            #col_norm1 = (df1[col]/df1[col].mean()).to_numpy()
+            #col_norm2 = (df2[col]/df2[col].mean()).to_numpy()
+            col_norm1 = df1[col].to_numpy()
+            col_norm2 = df2[col].to_numpy()
+            shifts = range(-3, 4)
+            results = [mse_scaled(col_norm1[max(0, k):len(col_norm1) + min(0, k)],
+                                  col_norm2[max(0, -k):len(col_norm2) + min(0, -k)])
+                       for k in shifts]
+            mses, scales = zip(*results)
+            i_best = np.argmin(mses)
+            best, a_best = shifts[i_best], scales[i_best]
+            a0 = scales[shifts.index(0)]            # scale without shift
+            print(col, best, a_best)
 
+            fig, axs = plt.subplots(1, 3, figsize=(14, 4))
+            axs[0].plot(x1, col_norm1)
+            axs[0].plot(x2, col_norm2)
+            axs[0].set_title("raw")
 
+            axs[1].plot(x1, col_norm1)
+            axs[1].plot(x2, a0*col_norm2)
+            axs[1].set_title(f"scaled, a = {a0:.3g}")
+
+            axs[2].plot(x1, col_norm1)
+            axs[2].plot(x2 + best*dx2, a_best*col_norm2)
+            axs[2].set_title(f"scaled + shifted, a = {a_best:.3g}, shift = {best*dx2:g} mm")
+            fig.suptitle(col)
+            plt.show()
 if __name__ == "__main__":
     data = {name: pd.read_csv(path) for name, path in STUDY_FILE_PATHS.items()}
     data = {name: add_b1_normalized_sar(b1_to_uT(df)) for name, df in data.items()}
@@ -82,12 +118,15 @@ if __name__ == "__main__":
         print(data[key].columns)
         break
 
+    find_similarities(data["z_off_vhp"], data["z_off_sph"])
+
+
     y_labels = [r"$B_{1p}$", r"$SAR_{avg}/B_{1+}^2$", r"$SAR_{1g}/B_{1+}^2$", r"$SAR_{1g}$", "S"]
     layout = [
         {"b1p_center" : r"center", "b1p_avg_WM" : "WM average"},
 
         {"avgSAR_CSF_norm_b1wm" : "CSF",
-         #"avgSAR_Skin_norm_b1wm" : "Skin"
+         "avgSAR_Skin_norm_b1wm" : "Skin"
          },
 
         {"maxSAR_CSF_norm_b1wm": "CSF",
@@ -96,11 +135,7 @@ if __name__ == "__main__":
         {"maxSAR_CSF": "CSF",
          "maxSAR_Skin": "Skin"},
 
-        {"dB(S(1,1))": "S11",
-         "dB(S(2,1))": "S21"},
-
-
-        # adjust to your real column names
+        {"dB(S(1,1))" : "S11"}
     ]
     plot_fig(layout, data["z_off_sph"], data["z_off_vhp"], ylabels=y_labels, xlabel="Z-Offset (mm)",
              title="Z Offset")

@@ -77,32 +77,50 @@ def make_lhs_setups(ranges, n_samples, csv_path, seed=42, decimals=None, units=N
         for s in setups:
             writer.writerow([s["setup"], *(s[n] for n in names)])
     return setups
+
 x = []
 y = []
+ellipse = ("cs_xOff", "cs_yOff")
+#ellipse = None
+
 if __name__ == "__main__":
     setups = make_lhs_setups(
-        {"xOff": [-10,10], "yOff": [-10,10],},
-         n_samples = 10,
-        csv_path="../../data/lhs_test.csv",
+        {"cs_xOff": [-40,30], "cs_yOff": [-30,40], "cs_zOff": [-165, -15]},
+         n_samples = 50,
+        csv_path="../../data/lhs_xyz.csv",
         decimals = None,
-        units={"xOff": "mm", "yOff": "mm"},
-        ellipse=("xOff", "yOff"),
-        seed=13373
+        units={"cs_xOff": "mm", "cs_yOff": "mm", "cs_zOff": "mm"},
+        ellipse=ellipse,
+        seed=1337
     )
-    for s in setups:
-        x.append(s["xOff"])
-        y.append(s["yOff"])
 
-xr, yr = [-10, 10], [-10, 10]          # same ranges as in make_lhs_setups
+# Plot result
+    for s in setups:
+        x.append(s["cs_xOff"])
+        y.append(s["cs_yOff"])
+
+xr, yr = [-40, 30], [-30, 40]
 
 fig, ax = plt.subplots()
 ax.scatter(x, y)
-ax.add_patch(Ellipse(
-    xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
-    width=xr[1] - xr[0], height=yr[1] - yr[0],       # full axis lengths, not radii
-    fill=False, edgecolor="gray"))
+if ellipse is not None:
+    ax.add_patch(Ellipse(
+        xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
+        width=xr[1] - xr[0], height=yr[1] - yr[0],       # axis lengths
+        fill=False, edgecolor="gray"))
+    #ax.add_patch(Ellipse(
+    #    xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
+    #    width=(xr[1] - xr[0])*(3/5), height=(yr[1] - yr[0])*(3/5),       # axis lengths
+    #    fill=False, edgecolor="gray"))
+    #ax.add_patch(Ellipse(
+    #    xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
+    #    width=(xr[1] - xr[0])*(1/5), height=(yr[1] - yr[0])*(1/5),       # axis lengths
+    #    fill=False, edgecolor="gray"))
+
 ax.set_aspect("equal")
-ax.set_xticks(np.arange(-10, 11, 2))
-ax.set_yticks(np.arange(-10, 11, 2))
+#ax.set_xticks(np.arange(-10, 11, 4))
+#ax.set_yticks(np.arange(-10, 11, 4))
+ax.set_xlabel("X Off (mm)")
+ax.set_ylabel("Y Off (mm)")
 ax.grid()
 plt.show()
