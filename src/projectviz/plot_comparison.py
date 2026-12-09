@@ -109,6 +109,36 @@ def find_similarities(df1, df2):
             axs[2].set_title(f"scaled + shifted, a = {a_best:.3g}, shift = {best*dx2:g} mm")
             fig.suptitle(col)
             plt.show()
+
+def find_similar_positions(df1, df2, offset=[0], columns_to_check=None):
+    cols = []
+    fig, axs = plt.subplots(1,len(offset), squeeze=False, figsize=(4*len(offset), 11), sharey=True, sharex=True)
+    if columns_to_check is None:
+        cols = [c for c in df1.columns[1:] if c in df2.columns]
+        print(cols)
+    else:
+        cols = [c for c in df1.columns[1:] if c in df2.columns and c in columns_to_check]
+        print(cols)
+    x1 = df1.iloc[:,0].to_numpy()
+    x2 = df2.iloc[:,0].to_numpy()
+    for off in range(len(offset)):
+        sl1 = slice(max(0, offset[off]), len(x1) + min(0, offset[off])) #Indices such that for an offset, overlapping
+        sl2 = slice(max(0, -offset[off]), len(x2) + min(0, -offset[off])) # values are removed
+        R = {} # Residuals
+        for col in cols:
+            y1, y2 = df1[col].to_numpy()[sl1], df2[col].to_numpy()[sl2]
+            _, a = mse_scaled(y1, y2)
+            R[col] = (y1 - a * y2) / np.abs(y1).mean()
+        R_df = pd.DataFrame(R, index=x1[sl1])
+        dx = x1[1] - x1[0]
+        ax = axs[0,off]
+        ax.imshow(R_df.abs().T, aspect="auto", vmin=0, vmax=1,
+                  extent=[R_df.index[0] - dx/2, R_df.index[-1] + dx/2, len(cols) - 0.5, -0.5])
+        ax.set_yticks(range(len(R_df.columns)), R_df.columns)
+    fig.colorbar(ax.images[0])
+    plt.show()
+
+
 if __name__ == "__main__":
     data = {name: pd.read_csv(path) for name, path in STUDY_FILE_PATHS.items()}
     data = {name: add_b1_normalized_sar(b1_to_uT(df)) for name, df in data.items()}
@@ -118,9 +148,20 @@ if __name__ == "__main__":
         print(data[key].columns)
         break
 
-    find_similarities(data["z_off_vhp"], data["z_off_sph"])
+
+    find_similar_positions(data["z_off_vhp"], data["z_off_sph"], columns_to_check=['avgSAR_GM_norm_b1c',
+           'avgSAR_GM_norm_b1wm', 'avgSAR_WM_norm_b1c', 'avgSAR_WM_norm_b1wm',
+           'avgSAR_CSF_norm_b1c', 'avgSAR_CSF_norm_b1wm', 'avgSAR_Skin_norm_b1c',
+           'avgSAR_Skin_norm_b1wm', 'avgSAR_All_norm_b1c', 'avgSAR_All_norm_b1wm',
+           'maxSAR_All_norm_b1c', 'maxSAR_All_norm_b1wm', 'maxSAR_GM_norm_b1c',
+           'maxSAR_GM_norm_b1wm', 'maxSAR_WM_norm_b1c', 'maxSAR_WM_norm_b1wm',
+           'maxSAR_CSF_norm_b1c', 'maxSAR_CSF_norm_b1wm', 'maxSAR_Skin_norm_b1c',
+           'maxSAR_Skin_norm_b1wm'], offset=[-2,-1,0,1,2])
+    #find_similarities(data["z_off_vhp"], data["z_off_sph"])
 
 
+
+    """
     y_labels = [r"$B_{1p}$", r"$SAR_{avg}/B_{1+}^2$", r"$SAR_{1g}/B_{1+}^2$", r"$SAR_{1g}$", "S"]
     layout = [
         {"b1p_center" : r"center", "b1p_avg_WM" : "WM average"},
@@ -148,3 +189,4 @@ if __name__ == "__main__":
 
 
     plt.show()
+    """
