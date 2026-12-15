@@ -24,7 +24,7 @@ def read_table(hfss, variables, expressions=HFSS_EXPRESSIONS, network=NETWORK_EX
     table = read_category(hfss, setup, variables, expressions, "Fields")
     if network:
         net = read_category(hfss, setup, variables, network, NETWORK_CATEGORY)
-        table = table.merge(net, on=list(variables), how="left")   # same variation -> same row
+        table = table.merge(net, on=[c for c in net.columns if c in table.columns], how="left")   # same variation -> same row
     return table
 
 
@@ -44,10 +44,14 @@ def read_category(hfss, setup, variables, expressions, category):
                            f"fields saved for every variation?)")
 
     data.primary_sweep = "Freq"                # one value per variation -> read along Freq
+    first = data.variations[0]
+    names = [n for n in variables if n in first or n.lstrip("$") in first]
+    if len(names) < len(variables):
+        print(f"Only one solved values, no column: {[n for n in variables if n not in names]}")
     rows = []
     for variation in data.variations:
         data.active_variation = variation
-        row = {name: variation_value(variation, name) for name in variables}
+        row = {name: variation_value(variation, name) for name in names}
         for expr in expressions:
             row[expr] = real_values(data, expr)[0]   # one frequency -> one value
         rows.append(row)
