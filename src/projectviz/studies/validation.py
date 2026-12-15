@@ -44,7 +44,7 @@ def label(name, study=None):
 
 QUANTITY_NAMES = {
     "sar_vavg_csf_per_b1c": r"Avg SAR$_{1g}$ / $B_{1+}^2$ (CSF)",
-    "b1p_center_ut": r"$|B_{1+}|$",
+    "b1p_center": r"$|B_{1+}|$",
     "pssar1g_head_per_b1c": r"Max SAR$_{1g}$ / $B_{1+}^2$",
 }
 
@@ -75,8 +75,9 @@ def plot_overview(df, cfg):
     ax.legend()
 
     ax = axs[0,1]
-    ax.plot(x, df["b1p_center_ut"], marker="o")
-    ph.annotate_steps(ax, x, df["b1p_center_ut"], color="C0")
+    b1_ut = df["b1p_center"] * 1e6                 # plot in µT
+    ax.plot(x, b1_ut, marker="o")
+    ph.annotate_steps(ax, x, b1_ut, color="C0")
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"$B_{1p} \quad  [µT]$")
@@ -109,7 +110,7 @@ def plot_bars(df, cfg):
     """Bar chart: deviation of every run from the reference, in %."""
     ref = df.loc[cfg["reference"]]
     other = df.drop(index=cfg["reference"]).iloc[0]   # the run that is compared
-    quantities = ["sar_vavg_csf_per_b1c", "b1p_center_ut", "pssar1g_head_per_b1c"]
+    quantities = ["sar_vavg_csf_per_b1c", "b1p_center", "pssar1g_head_per_b1c"]
 
     deviation = [(other[q] / ref[q] - 1) * 100 for q in quantities]
 
@@ -137,8 +138,8 @@ def plot_difference(ax, df, run, ref, limit=30, study=None):
         return None
 
     # normalise to B1+² of each run, as in the other plots
-    grid = grid / df.loc[run, "b1p_center_ut"] ** 2
-    grid_ref = grid_ref / df.loc[ref, "b1p_center_ut"] ** 2
+    grid = grid / (df.loc[run, "b1p_center"] * 1e6) ** 2
+    grid_ref = grid_ref / (df.loc[ref, "b1p_center"] * 1e6) ** 2
 
     # only pixels with tissue in BOTH maps
     valid = (grid > 0) & (grid_ref > 0)
@@ -158,11 +159,11 @@ def plot_maps(df, cfg, plotRefDif = True, study=None):
     else: ax_num = 2
     for run in cfg["runs"]:
         path = rvc.field_file(run)
-        if not path.exists:
+        if not path.exists():
             print(f"No field data for {run}, skipping plot!")
             continue
         y, z, grid = rvc.load_fld_plane(path)
-        maps[run] = y, z, grid / df.loc[run, "b1p_center_ut"] **2
+        maps[run] = y, z, grid / (df.loc[run, "b1p_center"] * 1e6) ** 2
     if not maps:
         return None
 

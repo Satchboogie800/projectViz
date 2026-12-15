@@ -7,7 +7,7 @@ Per job:  copy the .aedt into its own folder -> set variables -> solve -> extrac
           -> write <OUT_DIR>/<setup>.csv (one row) -> delete the copy.
 Every job has its own project copy and its own result file, so jobs can run in parallel.
 A setup whose result file already says "ok" is skipped (safe to resubmit everything).
-Collect all rows afterwards with merge_results.py.
+Collect all rows afterwards with datasets.load.load_results().
 """
 import csv
 import shutil

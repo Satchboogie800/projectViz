@@ -1,7 +1,7 @@
 """One naming scheme for all quantities:  <quantity>_<region>, lowercase.
 
 quantities
-    b1p, b1m     |B1+|, |B1-|                    T   (verification data: µT, columns end in _ut)
+    b1p, b1m     |B1+|, |B1-|                    T   (load.load_csv converts the verification µT)
     sar_avg      mass-averaged SAR in a region   W/kg
     sar_vavg     volume-averaged SAR             W/kg  (verification data only)
     pssar1g      peak spatial-average SAR, 1 g   W/kg
@@ -57,7 +57,7 @@ for _old, _new in _BA_REGIONS.items():
     RENAME_BACHELOR[f"maxSAR_{_old}"] = f"pssar1g_{_new}"
 
 # verification study (data/raw/vhp_validation_values.csv); SAR_x is ∫SAR dV, B1 in µT
-RENAME_VALIDATION = {"B1p": "b1p_center_ut", "B1m": "b1m_center_ut", "Max_SAR": "pssar1g_head",
+RENAME_VALIDATION = {"B1p": "b1p_center", "B1m": "b1m_center", "Max_SAR": "pssar1g_head",
                      "Tetras_GM": "tetras_gm", "Tetras_Total": "tetras_total"}
 for _old in ("CSF", "GM", "Eye"):
     RENAME_VALIDATION[f"SAR_{_old}"] = f"sar_vint_{_old.lower()}"

@@ -3,20 +3,12 @@ import yaml
 import numpy as np
 
 from projectviz.config import DATA_DIR
-from projectviz.datasets.quantities import standardize
+from projectviz.datasets.load import load_csv, add_per_b1
 
 DESIGNS_FILE = DATA_DIR / "raw" / "vhp_validation_designs.csv"
 VALUES_FILE = DATA_DIR / "raw" / "vhp_validation_values.csv"
 FIELD_DIR = DATA_DIR / "raw" / "SAR_Plot_Values"
 
-
-def read_validation_csvs():
-    """
-    Reads the CSF Files containing run descriptions and evaluation values
-    """
-    runs_df = pd.read_csv(DESIGNS_FILE)
-    values_df = pd.read_csv(VALUES_FILE)
-    return runs_df, values_df
 
 def get_studies():
     """
@@ -27,15 +19,13 @@ def get_studies():
     return studies
 
 def create_plot_data():
-    runs_df, values_df = read_validation_csvs()
+    """Verification runs (descriptions + values) as one table per study from studies.yaml."""
     studies = get_studies()
-    table = runs_df.set_index("Run").join(values_df.set_index("Run"))
-    table = standardize(table, "validation")
-    b1c_squared = table["b1p_center_ut"] ** 2          # B1 in µT here -> W/(kg·µT²)
+    runs = pd.read_csv(DESIGNS_FILE).set_index("Run")
+    table = runs.join(load_csv(VALUES_FILE, "validation").set_index("Run"))
     for t in ("csf", "gm", "eye"):
         table[f"sar_vavg_{t}"] = table[f"sar_vint_{t}"] / table[f"volume_{t}"]
-        table[f"sar_vavg_{t}_per_b1c"] = table[f"sar_vavg_{t}"] / b1c_squared
-    table["pssar1g_head_per_b1c"] = table["pssar1g_head"] / b1c_squared
+    table = add_per_b1(table)
     study_tables = {}
     for name, cfg in studies.items():
         study_tables[name] = table.loc[cfg["runs"]].copy()
@@ -50,7 +40,6 @@ def load_fld_plane(path, axes=("y", "z")):
     grid = np.full((len(b_u), len(a_u)), np.nan)
     grid[np.searchsorted(b_u, b), np.searchsorted(a_u, a)] = v
     return a_u, b_u, grid
-    return 0,0,0
 
 def field_file(run, quantity="SAR", plane="XPlane"):
     return FIELD_DIR / f"{quantity}_{plane}_{run}"

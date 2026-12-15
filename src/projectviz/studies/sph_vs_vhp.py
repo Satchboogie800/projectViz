@@ -5,7 +5,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from projectviz.config import DATA_DIR
-from projectviz.datasets.quantities import standardize
+from projectviz.datasets.load import load_csv, add_per_b1
 
 BA_DIR = DATA_DIR / "parametric_csv_ba"
 STUDY_FILE_PATHS = {
@@ -17,30 +17,6 @@ STUDY_FILE_PATHS = {
     "dielectric_sph": BA_DIR / "29x29_sph_dielectricVar" / "ltm_dielectricVar.csv",
     "dielectric_vhp": BA_DIR / "29x29_vhp_dielectricVar" / "vhp_dielectricVar.csv",
 }
-
-SAR_PREFIXES = ("sar_avg", "pssar1g")
-B1_REFS = {
-    "b1c": "b1p_center",
-    "b1wm": "b1p_wm",
-}
-
-def b1_to_uT(df):
-    """Convert all B1 columns (b1p_*, b1m_*) from T to µT."""
-    b1_cols = [c for c in df.columns if c.startswith(("b1p", "b1m"))]
-    return df.assign(**{c: df[c] * 1e6 for c in b1_cols})
-
-def add_b1_normalized_sar(df):
-    """Add <col>_per_b1c / <col>_per_b1wm (SAR / B1^2) for every sar_avg_* and pssar1g_* column."""
-    sar_cols = [c for c in df.columns
-                if c.startswith(SAR_PREFIXES) and "_per_" not in c]
-    new_cols = {}
-    for col in sar_cols:
-        for suffix, b1_col in B1_REFS.items():
-            if b1_col not in df.columns:
-                continue
-            new_cols[f"{col}_per_{suffix}"] = df[col] / df[b1_col] ** 2
-    return df.assign(**new_cols)
-
 
 def plot_keys(ax, keys, df1, df2):
     x1 = df1.iloc[:, 0]
@@ -141,8 +117,7 @@ def find_similar_positions(df1, df2, offset=[0], columns_to_check=None):
 
 
 if __name__ == "__main__":
-    data = {name: standardize(pd.read_csv(path), "bachelor") for name, path in STUDY_FILE_PATHS.items()}
-    data = {name: add_b1_normalized_sar(b1_to_uT(df)) for name, df in data.items()}
+    data = {name: add_per_b1(load_csv(path, "bachelor")) for name, path in STUDY_FILE_PATHS.items()}
     df = data["x_off_vhp"]
     data["x_off_vhp"] = df[df["cs_xOff"] < 40]
     for key in data.keys():
