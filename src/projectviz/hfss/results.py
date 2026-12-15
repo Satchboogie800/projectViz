@@ -13,6 +13,7 @@ import pandas as pd
 from projectviz.config import FREQ, NETWORK_CATEGORY
 from projectviz.datasets.quantities import HFSS_EXPRESSIONS, NETWORK_EXPRESSIONS
 
+
 def read_table(hfss, variables, expressions=HFSS_EXPRESSIONS, network=NETWORK_EXPRESSIONS, setup=None):
     """variables: {name: value} for one value, {name: "All"} for every solved value.
     Names may be patterns like "$a_*" (all variables starting with "$a_").
@@ -33,13 +34,16 @@ def read_category(hfss, setup, variables, expressions, category):
     sweep["Freq"] = [FREQ]
     if category == "Fields":
         sweep["Phase"] = ["0deg"]          # field quantities need a phase, network data has none
+    # first variable as primary sweep: otherwise AEDT may turn some variables into extra sweep axes
+    # (they would then be missing from the variation dicts)
     data = hfss.post.get_solution_data(expressions=expressions, setup_sweep_name=setup,
-                                       variations=sweep, report_category=category)
+                                       variations=sweep, report_category=category,
+                                       primary_sweep_variable=next(iter(variables)))
     if not data:
         raise RuntimeError(f"no {category} data (expression names, setup and variables correct? "
                            f"fields saved for every variation?)")
 
-    data.primary_sweep = "Freq"
+    data.primary_sweep = "Freq"                # one value per variation -> read along Freq
     rows = []
     for variation in data.variations:
         data.active_variation = variation
@@ -81,7 +85,8 @@ def variation_value(variation, name):
     for key in (name, name.lstrip("$")):
         if key in variation:
             return round(float(variation[key]), 9)   # rounded so fields and network rows match
-    raise RuntimeError(f"variable {name!r} not in variation {variation}")
+    raise RuntimeError(f"variable {name!r} not in variation {variation} "
+                       f"(probably a sweep axis of the report instead)")
 
 
 def real_values(data, expr):

@@ -4,10 +4,7 @@ from pathlib import Path
 
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
-from projectviz.config import AEDT_VERSIONfrom projectviz.hfss.session import open_design
-from projectviz.hfss.results import read_table
-
-
+from projectviz.config import AEDT_VERSION
 
 
 @contextmanager
