@@ -15,6 +15,8 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from projectviz.hfss.session import open_design
+from projectviz.hfss.results import read_table
 
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
@@ -30,7 +32,7 @@ SETUP_NAME = "Setup1"
 OUT_DIR = SETUPS_CSV.with_name(SETUPS_CSV.stem + "_results")   # one CSV per setup in here
 WORK_DIR = AEDT_PATH.parent / "jobs"                           # project copies (deleted after the job)
 KEEP_PROJECT = False   # True: keep the solved copy (fields for plots later; needs lots of disk)
-NON_GRAPHICAL = True   # cluster: no window
+NON_GRAPHICAL = False   # cluster: no window
 CORES = 4
 
 EXPRESSIONS = HFSS_EXPRESSIONS   # names as in AEDT; renamed on load with standardize(df, "hfss")
@@ -77,35 +79,32 @@ def main(setup_id, cores):
 
     row = {"setup": setup_id, "status": "failed", **s["raw"]}
     t0 = time.perf_counter()
-    desktop = Desktop(version=AEDT_VERSION, non_graphical=NON_GRAPHICAL, new_desktop=True)
     try:
-        desktop.odesktop.OpenProject(str(project.resolve()))
-        hfss = Hfss(project=project.stem, design=DESIGN, version=AEDT_VERSION, new_desktop=False)
-        for name, val in s["values"].items():
-            hfss[name] = val
-        print(f"{setup_id}: {s['values']}, {cores} cores")
+        with open_design(project, DESIGN, NON_GRAPHICAL) as hfss:
+            for name, val in s["values"].items():
+                hfss[name] = val
+            print(f"{setup_id}: {s['values']}, {cores} cores")
 
-        if not hfss.validate_simple():
-            row["status"] = "invalid"
-            row["error"] = "design validation failed (overlapping objects?)"
-        else:
-            if not hfss.analyze_setup(SETUP_NAME, cores=cores):
-                raise RuntimeError("analyze_setup returned False")
-            solution = f"{SETUP_NAME} : LastAdaptive"
-            row.update(read_current_variation(hfss, solution, s["values"], EXPRESSIONS,
-                                              "Fields", with_phase=True))
-            row.update(read_current_variation(hfss, solution, s["values"], NETWORK_EXPRESSIONS,
-                                              NETWORK_CATEGORY, with_phase=False))
-            row["status"] = "ok"
-            if KEEP_PROJECT:
-                hfss.save_project()
+            if not hfss.validate_simple():
+                row["status"] = "invalid"
+                row["error"] = "design validation failed (overlapping objects?)"
+            else:
+                if not hfss.analyze_setup(SETUP_NAME, cores=cores):
+                    raise RuntimeError("analyze_setup returned False")
+                solution = f"{SETUP_NAME} : LastAdaptive"
+                row.update(read_current_variation(hfss, solution, s["values"], EXPRESSIONS,
+                                                  "Fields", with_phase=True))
+                row.update(read_current_variation(hfss, solution, s["values"], NETWORK_EXPRESSIONS,
+                                                  NETWORK_CATEGORY, with_phase=False))
+                row["status"] = "ok"
+                if KEEP_PROJECT:
+                    hfss.save_project()
     except Exception as err:
         traceback.print_exc()
         row["error"] = str(err).replace("\n", " ")
     finally:
         row["runtime_s"] = round(time.perf_counter() - t0, 1)
         write_result(out_csv, row)
-        desktop.release_desktop(close_projects=True, close_on_exit=True)
         if not KEEP_PROJECT:
             shutil.rmtree(job_dir, ignore_errors=True)
 

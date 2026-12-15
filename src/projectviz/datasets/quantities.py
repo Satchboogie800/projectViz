@@ -44,6 +44,10 @@ for _code, _obj in TISSUES.items():
     RENAME_HFSS[f"psSAR_{_obj}"] = f"pssar1g_{_code}"
     RENAME_HFSS[f"avgSAR_{_obj}"] = f"sar_avg_{_code}"
 HFSS_EXPRESSIONS = list(RENAME_HFSS)   # what the HFSS scripts read from AEDT
+# S/Z parameters, written exactly as in an HFSS report (keep their names)
+NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
+                       "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",
+                       "re(Z(2,2))", "im(Z(2,2))", "dB(S(1,1))", "dB(S(2,1))"]
 
 # bachelor thesis sweeps (data/parametric_csv_ba)
 _BA_REGIONS = {"GM": "gm", "WM": "wm", "Eye": "eye", "CSF": "csf", "Skin": "skin", "All": "head"}
