@@ -5,6 +5,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from projectviz.config import DATA_DIR
+from projectviz.datasets.quantities import standardize
 
 BA_DIR = DATA_DIR / "parametric_csv_ba"
 STUDY_FILE_PATHS = {
@@ -17,10 +18,10 @@ STUDY_FILE_PATHS = {
     "dielectric_vhp": BA_DIR / "29x29_vhp_dielectricVar" / "vhp_dielectricVar.csv",
 }
 
-SAR_PREFIXES = ("avgSAR", "maxSAR")
+SAR_PREFIXES = ("sar_avg", "pssar1g")
 B1_REFS = {
     "b1c": "b1p_center",
-    "b1wm": "b1p_avg_WM",
+    "b1wm": "b1p_wm",
 }
 
 def b1_to_uT(df):
@@ -29,15 +30,15 @@ def b1_to_uT(df):
     return df.assign(**{c: df[c] * 1e6 for c in b1_cols})
 
 def add_b1_normalized_sar(df):
-    """Add SAR / B1^2 columns for every avgSAR* and maxSAR* column."""
+    """Add <col>_per_b1c / <col>_per_b1wm (SAR / B1^2) for every sar_avg_* and pssar1g_* column."""
     sar_cols = [c for c in df.columns
-                if c.startswith(SAR_PREFIXES) and "_norm_" not in c]
+                if c.startswith(SAR_PREFIXES) and "_per_" not in c]
     new_cols = {}
     for col in sar_cols:
         for suffix, b1_col in B1_REFS.items():
             if b1_col not in df.columns:
                 continue
-            new_cols[f"{col}_norm_{suffix}"] = df[col] / df[b1_col] ** 2
+            new_cols[f"{col}_per_{suffix}"] = df[col] / df[b1_col] ** 2
     return df.assign(**new_cols)
 
 
@@ -140,7 +141,7 @@ def find_similar_positions(df1, df2, offset=[0], columns_to_check=None):
 
 
 if __name__ == "__main__":
-    data = {name: pd.read_csv(path) for name, path in STUDY_FILE_PATHS.items()}
+    data = {name: standardize(pd.read_csv(path), "bachelor") for name, path in STUDY_FILE_PATHS.items()}
     data = {name: add_b1_normalized_sar(b1_to_uT(df)) for name, df in data.items()}
     df = data["x_off_vhp"]
     data["x_off_vhp"] = df[df["cs_xOff"] < 40]
@@ -149,14 +150,10 @@ if __name__ == "__main__":
         break
 
 
-    find_similar_positions(data["z_off_vhp"], data["z_off_sph"], columns_to_check=['avgSAR_GM_norm_b1c',
-           'avgSAR_GM_norm_b1wm', 'avgSAR_WM_norm_b1c', 'avgSAR_WM_norm_b1wm',
-           'avgSAR_CSF_norm_b1c', 'avgSAR_CSF_norm_b1wm', 'avgSAR_Skin_norm_b1c',
-           'avgSAR_Skin_norm_b1wm', 'avgSAR_All_norm_b1c', 'avgSAR_All_norm_b1wm',
-           'maxSAR_All_norm_b1c', 'maxSAR_All_norm_b1wm', 'maxSAR_GM_norm_b1c',
-           'maxSAR_GM_norm_b1wm', 'maxSAR_WM_norm_b1c', 'maxSAR_WM_norm_b1wm',
-           'maxSAR_CSF_norm_b1c', 'maxSAR_CSF_norm_b1wm', 'maxSAR_Skin_norm_b1c',
-           'maxSAR_Skin_norm_b1wm'], offset=[-2,-1,0,1,2])
+    find_similar_positions(data["z_off_vhp"], data["z_off_sph"], columns_to_check=[
+           f"{q}_{region}_per_{b1}" for q in ("sar_avg", "pssar1g")
+           for region in ("gm", "wm", "csf", "skin", "head") for b1 in ("b1c", "b1wm")],
+           offset=[-2,-1,0,1,2])
     #find_similarities(data["z_off_vhp"], data["z_off_sph"])
 
 
@@ -164,17 +161,17 @@ if __name__ == "__main__":
     """
     y_labels = [r"$B_{1p}$", r"$SAR_{avg}/B_{1+}^2$", r"$SAR_{1g}/B_{1+}^2$", r"$SAR_{1g}$", "S"]
     layout = [
-        {"b1p_center" : r"center", "b1p_avg_WM" : "WM average"},
+        {"b1p_center" : r"center", "b1p_wm" : "WM average"},
 
-        {"avgSAR_CSF_norm_b1wm" : "CSF",
-         "avgSAR_Skin_norm_b1wm" : "Skin"
+        {"sar_avg_csf_per_b1wm" : "CSF",
+         "sar_avg_skin_per_b1wm" : "Skin"
          },
 
-        {"maxSAR_CSF_norm_b1wm": "CSF",
-         "maxSAR_Skin_norm_b1wm": "Skin"},
+        {"pssar1g_csf_per_b1wm": "CSF",
+         "pssar1g_skin_per_b1wm": "Skin"},
 
-        {"maxSAR_CSF": "CSF",
-         "maxSAR_Skin": "Skin"},
+        {"pssar1g_csf": "CSF",
+         "pssar1g_skin": "Skin"},
 
         {"dB(S(1,1))" : "S11"}
     ]

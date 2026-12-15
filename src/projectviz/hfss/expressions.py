@@ -3,12 +3,10 @@
 from ansys.aedt.core import Hfss
 
 from projectviz.config import ANSYS_DIR, AEDT_VERSION
+from projectviz.datasets.quantities import TISSUES
 
 PROJECT = str(ANSYS_DIR / "vhp_lhs_datacollection.aedt")
 DESIGN = "lhs_base"
-TISSUES = ["headList", "Trachea_Sinus", "bloodList", "Average_Body_Shell_Small", "boneCorticalList",
-           "Brain_Grey_Matter", "Brain_White_Matter", "cartilageList", "Cerebellum", "csfList", "eyeList",
-           "Fat_Shell", "Lungs", "Spinal_Cord_Cauda_Equina", "Skin_Shell", "Tongue", "toothList"]
 
 
 # one function per expression: put the calculator stack for one tissue on fr
@@ -42,7 +40,7 @@ hfss = Hfss(project=PROJECT, design=DESIGN, version=AEDT_VERSION, new_desktop=Tr
 try:
     fr = hfss.odesign.GetModule("FieldsReporter")
     created = []
-    for tissue in TISSUES:
+    for tissue in TISSUES.values():
         for prefix, build in EXPRESSIONS.items():
             fr.CalcStack("clear")
             build(fr, tissue)

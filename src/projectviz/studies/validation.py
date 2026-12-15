@@ -9,8 +9,8 @@ from pathlib import Path
 plt.rcParams["figure.dpi"] = 300
 
 
-TISSUES = ["GM", "Eye", "CSF"]
-TISSUE_COLOR = {"GM" : "C0", "Eye" : "C1", "CSF" : "C2"}
+TISSUES = {"gm": "GM", "eye": "Eye", "csf": "CSF"}     # code -> label in plots
+TISSUE_COLOR = {"gm": "C0", "eye": "C1", "csf": "C2"}
 
 FIGURE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -43,9 +43,9 @@ def label(name, study=None):
     return override.get(name, DISPLAY_NAMES.get(name, name))
 
 QUANTITY_NAMES = {
-    "SAR_norm_CSF": r"Avg SAR$_{1g}$ / $B_{1+}^2$ (CSF)",
-    "B1p": r"$|B_{1+}|$",
-    "SAR_norm_max": r"Max SAR$_{1g}$ / $B_{1+}^2$",
+    "sar_vavg_csf_per_b1c": r"Avg SAR$_{1g}$ / $B_{1+}^2$ (CSF)",
+    "b1p_center_ut": r"$|B_{1+}|$",
+    "pssar1g_head_per_b1c": r"Max SAR$_{1g}$ / $B_{1+}^2$",
 }
 
 
@@ -66,27 +66,27 @@ def plot_overview(df, cfg):
     fig, axs = plt.subplots(2,2,figsize=(12, 8), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.2, h_pad=0.2, wspace=0.08, hspace=0.08)
     ax = axs[0,0]
-    for tissue in TISSUES:
-        ax.plot(x, df[f"SAR_avg_{tissue}"], marker="o", label=tissue, color=TISSUE_COLOR[tissue])
-        ph.annotate_steps(ax, x, df[f"SAR_avg_{tissue}"], color=TISSUE_COLOR[tissue])
+    for tissue, name in TISSUES.items():
+        ax.plot(x, df[f"sar_vavg_{tissue}"], marker="o", label=name, color=TISSUE_COLOR[tissue])
+        ph.annotate_steps(ax, x, df[f"sar_vavg_{tissue}"], color=TISSUE_COLOR[tissue])
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"Avg $SAR_{1g}$  $\left[\frac{W}{kg}\right]$")
     ax.legend()
 
     ax = axs[0,1]
-    ax.plot(x, df["B1p"], marker="o")
-    ph.annotate_steps(ax, x, df["B1p"], color="C0")
+    ax.plot(x, df["b1p_center_ut"], marker="o")
+    ph.annotate_steps(ax, x, df["b1p_center_ut"], color="C0")
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"$B_{1p} \quad  [µT]$")
 
 
     ax = axs[1,0]
-    for tissue in TISSUES:
-        ax.plot(x, df[f"SAR_avg_{tissue}"]/df["B1p"]**2,
-                marker="o", label=tissue, color=TISSUE_COLOR[tissue])
-        ph.annotate_steps(ax, x, df[f"SAR_avg_{tissue}"]/df["B1p"]**2,
+    for tissue, name in TISSUES.items():
+        ax.plot(x, df[f"sar_vavg_{tissue}_per_b1c"],
+                marker="o", label=name, color=TISSUE_COLOR[tissue])
+        ph.annotate_steps(ax, x, df[f"sar_vavg_{tissue}_per_b1c"],
                        color=TISSUE_COLOR[tissue])
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
@@ -94,8 +94,8 @@ def plot_overview(df, cfg):
     ax.legend()
 
     ax = axs[1,1]
-    ax.plot(x, df["Max_SAR"]/df["B1p"]**2, marker="o", color="C0")
-    ph.annotate_steps(ax, x, df["Max_SAR"]/df["B1p"]**2, color="C0")
+    ax.plot(x, df["pssar1g_head_per_b1c"], marker="o", color="C0")
+    ph.annotate_steps(ax, x, df["pssar1g_head_per_b1c"], color="C0")
     ax.set_xticks(x, labels)
     ax.set_xlabel(cfg["xlabel"])
     ax.set_ylabel(r"$\frac{Max SAR_{1g}}{B_{1+}^2} \quad \left[\frac{W}{kg\cdot\mu T^2} \right]$", fontsize=14)
@@ -109,7 +109,7 @@ def plot_bars(df, cfg):
     """Bar chart: deviation of every run from the reference, in %."""
     ref = df.loc[cfg["reference"]]
     other = df.drop(index=cfg["reference"]).iloc[0]   # the run that is compared
-    quantities = ["SAR_norm_CSF", "B1p", "SAR_norm_max"]
+    quantities = ["sar_vavg_csf_per_b1c", "b1p_center_ut", "pssar1g_head_per_b1c"]
 
     deviation = [(other[q] / ref[q] - 1) * 100 for q in quantities]
 
@@ -137,8 +137,8 @@ def plot_difference(ax, df, run, ref, limit=30, study=None):
         return None
 
     # normalise to B1+² of each run, as in the other plots
-    grid = grid / df.loc[run, "B1p"] ** 2
-    grid_ref = grid_ref / df.loc[ref, "B1p"] ** 2
+    grid = grid / df.loc[run, "b1p_center_ut"] ** 2
+    grid_ref = grid_ref / df.loc[ref, "b1p_center_ut"] ** 2
 
     # only pixels with tissue in BOTH maps
     valid = (grid > 0) & (grid_ref > 0)
@@ -162,7 +162,7 @@ def plot_maps(df, cfg, plotRefDif = True, study=None):
             print(f"No field data for {run}, skipping plot!")
             continue
         y, z, grid = rvc.load_fld_plane(path)
-        maps[run] = y, z, grid / df.loc[run, "B1p"] **2
+        maps[run] = y, z, grid / df.loc[run, "b1p_center_ut"] **2
     if not maps:
         return None
 

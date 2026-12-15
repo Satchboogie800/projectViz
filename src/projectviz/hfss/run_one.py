@@ -19,6 +19,7 @@ from pathlib import Path
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
 from projectviz.config import ANSYS_DIR, DATA_DIR, AEDT_VERSION, NETWORK_CATEGORY
+from projectviz.datasets.quantities import HFSS_EXPRESSIONS
 from projectviz.hfss.lhc_parametric_simulations import read_setups, read_current_variation
 
 # ---------------------------------------------------------------- settings
@@ -32,11 +33,7 @@ KEEP_PROJECT = False   # True: keep the solved copy (fields for plots later; nee
 NON_GRAPHICAL = True   # cluster: no window
 CORES = 4
 
-TISSUES = ["headList", "Trachea_Sinus", "bloodList", "Average_Body_Shell_Small", "boneCorticalList",
-           "Brain_Grey_Matter", "Brain_White_Matter", "cartilageList", "Cerebellum", "csfList", "eyeList",
-           "Fat_Shell", "Lungs", "Spinal_Cord_Cauda_Equina", "Skin_Shell", "Tongue", "toothList"]
-EXPRESSIONS = (["b1p_center", "b1m_center", "b1p_avg_WM"]
-               + [f"{p}_{t}" for t in TISSUES for p in ("psSAR", "avgSAR")])
+EXPRESSIONS = HFSS_EXPRESSIONS   # names as in AEDT; renamed on load with standardize(df, "hfss")
 NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
                        "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",
                        "re(Z(2,2))", "im(Z(2,2))"]

@@ -7,6 +7,7 @@ from pathlib import Path
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
 from projectviz.config import ANSYS_DIR, DATA_DIR, AEDT_VERSION, FREQ, NETWORK_CATEGORY
+from projectviz.datasets.quantities import HFSS_EXPRESSIONS
 
 # ---------------------------------------------------------------- settings
 # .aedt file -> {design: swept variable(s)}
@@ -21,16 +22,8 @@ PROJECTS = {
         "lhs_base": ["$a_*", "$b_*"],
     },
 }
-EXPRESSIONS = ["b1p_center", "b1m_center", "b1p_avg_WM",
-               'psSAR_headList', 'avgSAR_headList', 'psSAR_Trachea_Sinus', 'avgSAR_Trachea_Sinus', 'psSAR_bloodList',
-               'avgSAR_bloodList', 'psSAR_Average_Body_Shell_Small', 'avgSAR_Average_Body_Shell_Small',
-               'psSAR_boneCorticalList', 'avgSAR_boneCorticalList', 'psSAR_Brain_Grey_Matter',
-               'avgSAR_Brain_Grey_Matter', 'psSAR_Brain_White_Matter', 'avgSAR_Brain_White_Matter',
-               'psSAR_cartilageList', 'avgSAR_cartilageList', 'psSAR_Cerebellum', 'avgSAR_Cerebellum',
-               'psSAR_csfList', 'avgSAR_csfList', 'psSAR_eyeList', 'avgSAR_eyeList', 'psSAR_Fat_Shell',
-               'avgSAR_Fat_Shell', 'psSAR_Lungs', 'avgSAR_Lungs', 'psSAR_Spinal_Cord_Cauda_Equina',
-               'avgSAR_Spinal_Cord_Cauda_Equina', 'psSAR_Skin_Shell', 'avgSAR_Skin_Shell', 'psSAR_Tongue',
-               'avgSAR_Tongue', 'psSAR_toothList', 'avgSAR_toothList']
+# names as in AEDT; renamed on load with standardize(df, "hfss")
+EXPRESSIONS = HFSS_EXPRESSIONS
 # network quantities (written exactly as in an HFSS report); empty list = skip
 NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
                        "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",

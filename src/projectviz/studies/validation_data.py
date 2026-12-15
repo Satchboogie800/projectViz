@@ -3,6 +3,7 @@ import yaml
 import numpy as np
 
 from projectviz.config import DATA_DIR
+from projectviz.datasets.quantities import standardize
 
 DESIGNS_FILE = DATA_DIR / "raw" / "vhp_validation_designs.csv"
 VALUES_FILE = DATA_DIR / "raw" / "vhp_validation_values.csv"
@@ -29,14 +30,12 @@ def create_plot_data():
     runs_df, values_df = read_validation_csvs()
     studies = get_studies()
     table = runs_df.set_index("Run").join(values_df.set_index("Run"))
-    table["SAR_avg_CSF"] = table["SAR_CSF"] / table["Volume_CSF"]
-    table["SAR_avg_GM"] = table["SAR_GM"] / table["Volume_GM"]
-    table["SAR_avg_Eye"] = table["SAR_Eye"] / table["Volume_Eye"]
-    table["B1p_over_B1p"] = table["B1p"] / table["B1m"]
-    table["SAR_norm_CSF"] = table["SAR_avg_CSF"] / table["B1p"]**2
-    table["SAR_norm_GM"] = table["SAR_avg_GM"] / table["B1p"]**2
-    table["SAR_norm_Eye"] = table["SAR_avg_Eye"] / table["B1p"]**2
-    table["SAR_norm_max"] = table["Max_SAR"] / table["B1p"]**2
+    table = standardize(table, "validation")
+    b1c_squared = table["b1p_center_ut"] ** 2          # B1 in µT here -> W/(kg·µT²)
+    for t in ("csf", "gm", "eye"):
+        table[f"sar_vavg_{t}"] = table[f"sar_vint_{t}"] / table[f"volume_{t}"]
+        table[f"sar_vavg_{t}_per_b1c"] = table[f"sar_vavg_{t}"] / b1c_squared
+    table["pssar1g_head_per_b1c"] = table["pssar1g_head"] / b1c_squared
     study_tables = {}
     for name, cfg in studies.items():
         study_tables[name] = table.loc[cfg["runs"]].copy()
