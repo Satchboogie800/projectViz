@@ -54,28 +54,55 @@ def align(x1, y1, x2, y2, shift=0.0):
     return x1[inside], y1[inside], np.interp(x1[inside], x2, y2)
 
 
-def plot_residuals(df_vhp, df_sph, columns, shifts=(0,)):
-    """Heatmap per shift: |VHP − a·sphere| / mean|VHP| per quantity (rows) and position (x axis).
+def residual_table(df_vhp, df_sph, columns, shift=0):
+    """|VHP − a·sphere| / mean|VHP| per position (rows) and quantity (columns).
+    a = best scaling factor per quantity over the whole sweep, so this measures the SHAPE:
     0 = same shape after scaling, 1 = differences as large as the values themselves.
-    shifts: in steps of the VHP grid spacing (e.g. -1 = sphere moved one step down)."""
+    shift: in steps of the VHP grid spacing (e.g. -1 = sphere moved one step down)."""
     columns = [c for c in columns if c in df_vhp.columns and c in df_sph.columns]
     x1, x2 = df_vhp.iloc[:, 0].to_numpy(), df_sph.iloc[:, 0].to_numpy()
     dx = x1[1] - x1[0]
+    residuals = {}
+    for col in columns:
+        x, y1, y2 = align(x1, df_vhp[col], x2, df_sph[col], shift * dx)
+        a, _ = best_scale(y1, y2)
+        residuals[col] = np.abs(y1 - a * y2) / np.abs(y1).mean()
+    return pd.DataFrame(residuals, index=pd.Index(x, name=df_vhp.columns[0]))
+
+
+def plot_residuals(df_vhp, df_sph, columns, shifts=(0,)):
+    """Heatmap of residual_table per shift: quantity (rows) over position (x axis)."""
+    dx = df_vhp.iloc[1, 0] - df_vhp.iloc[0, 0]
     fig, axs = plt.subplots(1, len(shifts), squeeze=False, figsize=(4 * len(shifts), 11),
                             sharey=True, sharex=True)
     for ax, shift in zip(axs[0], shifts):
-        residuals = {}
-        for col in columns:
-            x, y1, y2 = align(x1, df_vhp[col], x2, df_sph[col], shift * dx)
-            a, _ = best_scale(y1, y2)
-            residuals[col] = np.abs(y1 - a * y2) / np.abs(y1).mean()
-        table = pd.DataFrame(residuals, index=x)
+        table = residual_table(df_vhp, df_sph, columns, shift)
+        columns = list(table.columns)
         im = ax.imshow(table.T, aspect="auto", vmin=0, vmax=1,
                        extent=[table.index[0] - dx / 2, table.index[-1] + dx / 2, len(columns) - 0.5, -0.5])
         ax.set_yticks(range(len(columns)), columns)
         ax.set_title(f"sphere shifted by {shift * dx:g}")
     fig.colorbar(im)
     return fig
+
+
+def rank_positions(df_vhp, df_sph, columns):
+    """Positions sorted from most similar to least similar (VHP vs. sphere, no shift).
+
+    mean_residual  mean of residual_table over all quantities (shape after scaling) -> sort key
+    max_residual   largest single residual, and worst_quantity: where it occurs
+    mean_ratio     mean of VHP / sphere over all quantities, without scaling (absolute level)
+    """
+    res = residual_table(df_vhp, df_sph, columns)
+    x1, x2 = df_vhp.iloc[:, 0].to_numpy(), df_sph.iloc[:, 0].to_numpy()
+    ratios = {}
+    for col in res.columns:
+        _, y1, y2 = align(x1, df_vhp[col], x2, df_sph[col])
+        ratios[col] = y1 / y2
+    ratios = pd.DataFrame(ratios, index=res.index)
+    ranking = pd.DataFrame({"mean_residual": res.mean(axis=1), "max_residual": res.max(axis=1),
+                            "worst_quantity": res.idxmax(axis=1), "mean_ratio": ratios.mean(axis=1)})
+    return ranking.sort_values("mean_residual")
 
 
 def plot_best_shift(df_vhp, df_sph, column, shifts=range(-3, 4)):
@@ -148,8 +175,16 @@ def plot_all_comparisons(data):
 if __name__ == "__main__":
     data = load_studies()
 
-    columns = [f"{q}_{region}_per_{b1}" for q in ("sar_avg", "pssar1g")
-               for region in ("gm", "wm", "csf", "skin", "head") for b1 in ("b1c", "b1wm")]
+    norm = "b1wm"   # compare SAR / B1+² with B1+ averaged over WM ("b1c" = B1+ at the centre point)
+    columns = [f"{q}_{region}_per_{norm}" for q in ("sar_avg", "pssar1g")
+               for region in ("gm", "wm", "csf", "skin", "head")]
+    # most / least similar positions (no shift) -> candidates for SAR field plots
+    sweeps = {"z offset": ("z_off_vhp", "z_off_sph"), "x offset": ("x_off_vhp", "x_off_sph"),
+              "y offset (sphere: x)": ("y_off_vhp", "x_off_sph")}
+    for name, (vhp, sph) in sweeps.items():
+        ranking = rank_positions(data[vhp], data[sph], columns)
+        print(f"\n{name}: best 3 and worst 3 positions\n{pd.concat([ranking.head(3), ranking.tail(3)])}")
+
     plot_residuals(data["z_off_vhp"], data["z_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
     plot_residuals(data["x_off_vhp"], data["x_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
     plot_residuals(data["dielectric_vhp"], data["dielectric_sph"], columns, shifts=(-2, -1, 0, 1, 2))
