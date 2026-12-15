@@ -1,11 +1,19 @@
+"""Sphere vs. VHP head model: where is the sphere a valid approximation?
+
+Data: the bachelor-thesis sweeps (x/y/z offset, dielectric scaling) for both models.
+- plot_residuals: after the best scaling factor, how far do the VHP and sphere curves still differ,
+  per quantity and position (heatmap), optionally with the sphere curve shifted by a few steps
+- plot_comparison: VHP (solid) and sphere (dashed) curves side by side
+"""
 import math
-import numpy as np
+
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
 from projectviz.config import DATA_DIR
-from projectviz.datasets.load import load_csv, add_per_b1
+from projectviz.datasets.load import add_per_b1, load_csv
 
 BA_DIR = DATA_DIR / "parametric_csv_ba"
 STUDY_FILE_PATHS = {
@@ -18,147 +26,134 @@ STUDY_FILE_PATHS = {
     "dielectric_vhp": BA_DIR / "29x29_vhp_dielectricVar" / "vhp_dielectricVar.csv",
 }
 
-def plot_keys(ax, keys, df1, df2):
-    x1 = df1.iloc[:, 0]
-    x2 = df2.iloc[:, 0]
-    for i, (study, lab) in enumerate(keys.items()):
-        color = f"C{i}"
-        ax.plot(x1, df1[study], linestyle="--", color=color)
-        ax.plot(x2, df2[study], linestyle="-", label=lab, color=color)
-    ax.legend()
+
+def load_studies():
+    """All sweeps in the common naming, with SAR/B1² columns. First column = swept variable."""
+    data = {name: add_per_b1(load_csv(path, "bachelor")) for name, path in STUDY_FILE_PATHS.items()}
+    df = data["x_off_vhp"]
+    data["x_off_vhp"] = df[df["cs_xOff"] < 40]   # same x range as the sphere sweep
+    return data
 
 
-def plot_fig(layout, df1, df2,
-             ylabels, xlabel=None, ncols=2, title=""):
+# ---------------------------------------------------------------- residuals after scaling
+def best_scale(y1, y2):
+    """Factor a that makes a·y2 closest to y1 (least squares), and the remaining mean squared error."""
+    a = np.dot(y1, y2) / np.dot(y2, y2)
+    return a, np.mean((y1 - a * y2) ** 2)
+
+
+def align(x1, y1, x2, y2, shift=0.0):
+    """Curve 2, shifted by `shift` (same unit as x), interpolated at the positions of curve 1.
+    Only positions inside both curves are kept -> (x, y1, y2) of equal length.
+    Where the positions coincide, the interpolation returns exactly the original values."""
+    x2 = np.asarray(x2, dtype=float) + shift
+    order = np.argsort(x2)
+    x2, y2 = x2[order], np.asarray(y2, dtype=float)[order]
+    x1, y1 = np.asarray(x1, dtype=float), np.asarray(y1, dtype=float)
+    inside = (x1 >= x2[0]) & (x1 <= x2[-1])
+    return x1[inside], y1[inside], np.interp(x1[inside], x2, y2)
+
+
+def plot_residuals(df_vhp, df_sph, columns, shifts=(0,)):
+    """Heatmap per shift: |VHP − a·sphere| / mean|VHP| per quantity (rows) and position (x axis).
+    0 = same shape after scaling, 1 = differences as large as the values themselves.
+    shifts: in steps of the VHP grid spacing (e.g. -1 = sphere moved one step down)."""
+    columns = [c for c in columns if c in df_vhp.columns and c in df_sph.columns]
+    x1, x2 = df_vhp.iloc[:, 0].to_numpy(), df_sph.iloc[:, 0].to_numpy()
+    dx = x1[1] - x1[0]
+    fig, axs = plt.subplots(1, len(shifts), squeeze=False, figsize=(4 * len(shifts), 11),
+                            sharey=True, sharex=True)
+    for ax, shift in zip(axs[0], shifts):
+        residuals = {}
+        for col in columns:
+            x, y1, y2 = align(x1, df_vhp[col], x2, df_sph[col], shift * dx)
+            a, _ = best_scale(y1, y2)
+            residuals[col] = np.abs(y1 - a * y2) / np.abs(y1).mean()
+        table = pd.DataFrame(residuals, index=x)
+        im = ax.imshow(table.T, aspect="auto", vmin=0, vmax=1,
+                       extent=[table.index[0] - dx / 2, table.index[-1] + dx / 2, len(columns) - 0.5, -0.5])
+        ax.set_yticks(range(len(columns)), columns)
+        ax.set_title(f"sphere shifted by {shift * dx:g}")
+    fig.colorbar(im)
+    return fig
+
+
+def plot_best_shift(df_vhp, df_sph, column, shifts=range(-3, 4)):
+    """One quantity: raw, scaled, and scaled + best shift (VHP vs. sphere)."""
+    x1, x2 = df_vhp.iloc[:, 0].to_numpy(), df_sph.iloc[:, 0].to_numpy()
+    y1, y2 = df_vhp[column].to_numpy(), df_sph[column].to_numpy()
+    dx = x1[1] - x1[0]
+    fits = {}                                            # shift -> (a, mse)
+    for k in shifts:
+        _, y1_k, y2_k = align(x1, y1, x2, y2, k * dx)
+        fits[k] = best_scale(y1_k, y2_k)
+    best = min(fits, key=lambda k: fits[k][1])
+    a0, a_best = fits[0][0], fits[best][0]
+
+    fig, axs = plt.subplots(1, 3, figsize=(14, 4))
+    for ax, y2_plot, x2_plot, title in [
+            (axs[0], y2, x2, "raw"),
+            (axs[1], a0 * y2, x2, f"scaled, a = {a0:.3g}"),
+            (axs[2], a_best * y2, x2 + best * dx, f"scaled + shifted, a = {a_best:.3g}, shift = {best * dx:g}")]:
+        ax.plot(x1, y1, label="VHP")
+        ax.plot(x2_plot, y2_plot, label="Sphere")
+        ax.set_title(title)
+    axs[0].legend()
+    fig.suptitle(column)
+    return fig
+
+
+# ---------------------------------------------------------------- curves side by side
+def plot_comparison(layout, df_sph, df_vhp, ylabels, xlabel=None, ncols=2, title=""):
+    """One subplot per dict in `layout` ({column: legend label}); VHP solid, sphere dashed."""
     nrows = math.ceil(len(layout) / ncols)
-    fig, axs = plt.subplots(nrows, ncols, sharex=True, squeeze=False,
-                            figsize=(6 * ncols, 4 * nrows))
+    fig, axs = plt.subplots(nrows, ncols, sharex=True, squeeze=False, figsize=(6 * ncols, 4 * nrows))
     for ax, keys, ylabel in zip(axs.flat, layout, ylabels):
-        plot_keys(ax, keys, df1, df2)
+        for i, (col, name) in enumerate(keys.items()):
+            ax.plot(df_sph.iloc[:, 0], df_sph[col], linestyle="--", color=f"C{i}")
+            ax.plot(df_vhp.iloc[:, 0], df_vhp[col], linestyle="-", color=f"C{i}", label=name)
+        ax.legend()
         ax.set_ylabel(ylabel)
     for ax in axs.flat[len(layout):]:
         ax.set_visible(False)
     for ax in axs[-1, :]:
-        ax.set_xlabel(xlabel or df1.columns[0])
+        ax.set_xlabel(xlabel or df_sph.columns[0])
     fig.suptitle(title)
-    fig.legend(handles=[Line2D([], [], color="gray", linestyle="-",  label="VHP"),
-                        Line2D([], [], color="gray", linestyle="--", label="Sphere")],
-               loc="upper right")
-    #fig.tight_layout()
-    return fig, axs
+    fig.legend(handles=[Line2D([], [], color="gray", linestyle="-", label="VHP"),
+                        Line2D([], [], color="gray", linestyle="--", label="Sphere")], loc="upper right")
+    return fig
 
-def mse_scaled(y1, y2):
-    a = np.dot(y1,y2) /np.dot(y2, y2)
-    return np.mean((y1-a*y2)**2), a
 
-def find_similarities(df1, df2):
-    columns = df1.columns
-    x1 = df1[columns[0]]
-    x2 = df2[df2.columns[0]]
-    dx2 = x2.iloc[1] - x2.iloc[0]
-    for col in columns:
-        if col in df2.columns:
-            #col_norm1 = (df1[col]/df1[col].mean()).to_numpy()
-            #col_norm2 = (df2[col]/df2[col].mean()).to_numpy()
-            col_norm1 = df1[col].to_numpy()
-            col_norm2 = df2[col].to_numpy()
-            shifts = range(-3, 4)
-            results = [mse_scaled(col_norm1[max(0, k):len(col_norm1) + min(0, k)],
-                                  col_norm2[max(0, -k):len(col_norm2) + min(0, -k)])
-                       for k in shifts]
-            mses, scales = zip(*results)
-            i_best = np.argmin(mses)
-            best, a_best = shifts[i_best], scales[i_best]
-            a0 = scales[shifts.index(0)]            # scale without shift
-            print(col, best, a_best)
-
-            fig, axs = plt.subplots(1, 3, figsize=(14, 4))
-            axs[0].plot(x1, col_norm1)
-            axs[0].plot(x2, col_norm2)
-            axs[0].set_title("raw")
-
-            axs[1].plot(x1, col_norm1)
-            axs[1].plot(x2, a0*col_norm2)
-            axs[1].set_title(f"scaled, a = {a0:.3g}")
-
-            axs[2].plot(x1, col_norm1)
-            axs[2].plot(x2 + best*dx2, a_best*col_norm2)
-            axs[2].set_title(f"scaled + shifted, a = {a_best:.3g}, shift = {best*dx2:g} mm")
-            fig.suptitle(col)
-            plt.show()
-
-def find_similar_positions(df1, df2, offset=[0], columns_to_check=None):
-    cols = []
-    fig, axs = plt.subplots(1,len(offset), squeeze=False, figsize=(4*len(offset), 11), sharey=True, sharex=True)
-    if columns_to_check is None:
-        cols = [c for c in df1.columns[1:] if c in df2.columns]
-        print(cols)
-    else:
-        cols = [c for c in df1.columns[1:] if c in df2.columns and c in columns_to_check]
-        print(cols)
-    x1 = df1.iloc[:,0].to_numpy()
-    x2 = df2.iloc[:,0].to_numpy()
-    for off in range(len(offset)):
-        sl1 = slice(max(0, offset[off]), len(x1) + min(0, offset[off])) #Indices such that for an offset, overlapping
-        sl2 = slice(max(0, -offset[off]), len(x2) + min(0, -offset[off])) # values are removed
-        R = {} # Residuals
-        for col in cols:
-            y1, y2 = df1[col].to_numpy()[sl1], df2[col].to_numpy()[sl2]
-            _, a = mse_scaled(y1, y2)
-            R[col] = (y1 - a * y2) / np.abs(y1).mean()
-        R_df = pd.DataFrame(R, index=x1[sl1])
-        dx = x1[1] - x1[0]
-        ax = axs[0,off]
-        ax.imshow(R_df.abs().T, aspect="auto", vmin=0, vmax=1,
-                  extent=[R_df.index[0] - dx/2, R_df.index[-1] + dx/2, len(cols) - 0.5, -0.5])
-        ax.set_yticks(range(len(R_df.columns)), R_df.columns)
-    fig.colorbar(ax.images[0])
-    plt.show()
+def plot_all_comparisons(data):
+    """The standard comparison figures for z, x, y offset and dielectric scaling."""
+    # B1 in µT for these plots only
+    data = {n: df.assign(b1p_center_ut=df["b1p_center"] * 1e6, b1p_wm_ut=df["b1p_wm"] * 1e6)
+            for n, df in data.items()}
+    ylabels = [r"$B_{1p}$ [µT]", r"$SAR_{avg}/B_{1+}^2$", r"$SAR_{1g}/B_{1+}^2$", r"$SAR_{1g}$", "S"]
+    layout = [
+        {"b1p_center_ut": "center", "b1p_wm_ut": "WM average"},
+        {"sar_avg_csf_per_b1wm": "CSF", "sar_avg_skin_per_b1wm": "Skin"},
+        {"pssar1g_csf_per_b1wm": "CSF", "pssar1g_skin_per_b1wm": "Skin"},
+        {"pssar1g_csf": "CSF", "pssar1g_skin": "Skin"},
+        {"dB(S(1,1))": "S11"},
+    ]
+    plot_comparison(layout, data["z_off_sph"], data["z_off_vhp"], ylabels, "Z-Offset (mm)", title="Z Offset")
+    plot_comparison(layout, data["x_off_sph"], data["x_off_vhp"], ylabels, "X-Offset (mm)", title="X Offset")
+    plot_comparison(layout, data["x_off_sph"], data["y_off_vhp"], ylabels, "X/Y-Offset (mm)",
+                    title="Y Offset (VHP) vs. X Offset (SPH)")
+    plot_comparison(layout, data["dielectric_sph"], data["dielectric_vhp"], ylabels, "Scaling a",
+                    title="Variation in dielectric properties (from 2x for a=0 to 1x for a=1)")
 
 
 if __name__ == "__main__":
-    data = {name: add_per_b1(load_csv(path, "bachelor")) for name, path in STUDY_FILE_PATHS.items()}
-    df = data["x_off_vhp"]
-    data["x_off_vhp"] = df[df["cs_xOff"] < 40]
-    for key in data.keys():
-        print(data[key].columns)
-        break
+    data = load_studies()
 
+    columns = [f"{q}_{region}_per_{b1}" for q in ("sar_avg", "pssar1g")
+               for region in ("gm", "wm", "csf", "skin", "head") for b1 in ("b1c", "b1wm")]
+    plot_residuals(data["z_off_vhp"], data["z_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
+    plot_residuals(data["x_off_vhp"], data["x_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
+    plot_residuals(data["dielectric_vhp"], data["dielectric_sph"], columns, shifts=(-2, -1, 0, 1, 2))
 
-    find_similar_positions(data["z_off_vhp"], data["z_off_sph"], columns_to_check=[
-           f"{q}_{region}_per_{b1}" for q in ("sar_avg", "pssar1g")
-           for region in ("gm", "wm", "csf", "skin", "head") for b1 in ("b1c", "b1wm")],
-           offset=[-2,-1,0,1,2])
-    #find_similarities(data["z_off_vhp"], data["z_off_sph"])
-
-
-
-    """
-    y_labels = [r"$B_{1p}$", r"$SAR_{avg}/B_{1+}^2$", r"$SAR_{1g}/B_{1+}^2$", r"$SAR_{1g}$", "S"]
-    layout = [
-        {"b1p_center" : r"center", "b1p_wm" : "WM average"},
-
-        {"sar_avg_csf_per_b1wm" : "CSF",
-         "sar_avg_skin_per_b1wm" : "Skin"
-         },
-
-        {"pssar1g_csf_per_b1wm": "CSF",
-         "pssar1g_skin_per_b1wm": "Skin"},
-
-        {"pssar1g_csf": "CSF",
-         "pssar1g_skin": "Skin"},
-
-        {"dB(S(1,1))" : "S11"}
-    ]
-    plot_fig(layout, data["z_off_sph"], data["z_off_vhp"], ylabels=y_labels, xlabel="Z-Offset (mm)",
-             title="Z Offset")
-    plot_fig(layout, data["x_off_sph"], data["x_off_vhp"], ylabels=y_labels, xlabel="X-Offset (mm)",
-             title="X Offset")
-    plot_fig(layout, data["x_off_sph"], data["y_off_vhp"], ylabels=y_labels, xlabel="X/Y-Offset (mm)",
-             title="Y Offset (VHP) vs. X Offset (SPH)")
-    plot_fig(layout, data["dielectric_sph"], data["dielectric_vhp"], ylabels=y_labels, xlabel="Scaling a",
-             title="Variation in dielectric properties (from 2x for a=0 to 1x for a=1")
-
-
+    # plot_best_shift(data["z_off_vhp"], data["z_off_sph"], "sar_avg_csf_per_b1wm")
+    plot_all_comparisons(data)
     plt.show()
-    """
