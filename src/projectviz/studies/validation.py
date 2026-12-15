@@ -2,13 +2,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 from matplotlib.backends.backend_pdf import PdfPages
-from helpers.data import read_validation_csv as rvc
+from projectviz.config import FIGURE_DIR
+from projectviz.studies import validation_data as rvc
+from projectviz import plotting as ph
 from pathlib import Path
 plt.rcParams["figure.dpi"] = 300
 
-import helpers.visualizing.plot_helper as ph
 
-FIGURE_DIR = rvc.PROJECT_ROOT / "figures"
 TISSUES = ["GM", "Eye", "CSF"]
 TISSUE_COLOR = {"GM" : "C0", "Eye" : "C1", "CSF" : "C2"}
 

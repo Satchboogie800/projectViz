@@ -2,9 +2,10 @@
 
 from ansys.aedt.core import Hfss
 
-PROJECT = r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\vhp_lhs_datacollection.aedt"
+from projectviz.config import ANSYS_DIR, AEDT_VERSION
+
+PROJECT = str(ANSYS_DIR / "vhp_lhs_datacollection.aedt")
 DESIGN = "lhs_base"
-VERSION = "2023.2"
 TISSUES = ["headList", "Trachea_Sinus", "bloodList", "Average_Body_Shell_Small", "boneCorticalList",
            "Brain_Grey_Matter", "Brain_White_Matter", "cartilageList", "Cerebellum", "csfList", "eyeList",
            "Fat_Shell", "Lungs", "Spinal_Cord_Cauda_Equina", "Skin_Shell", "Tongue", "toothList"]
@@ -37,7 +38,7 @@ def save_expression(fr, name):
     fr.AddNamedExpression(name, "Fields")
 
 
-hfss = Hfss(project=PROJECT, design=DESIGN, version=VERSION, new_desktop=True)
+hfss = Hfss(project=PROJECT, design=DESIGN, version=AEDT_VERSION, new_desktop=True)
 try:
     fr = hfss.odesign.GetModule("FieldsReporter")
     created = []

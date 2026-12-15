@@ -1,11 +1,11 @@
 """Collect the one-row CSVs from run_one.py into one table and list what is missing or failed."""
-from pathlib import Path
-
 import pandas as pd
 
-RESULTS_DIR = Path(__file__).resolve().parents[2] / "data" / "lhs_xyz_results"
-SETUPS_CSV = RESULTS_DIR.parent / "lhs_xyz.csv"
-OUT = RESULTS_DIR.parent / "lhs_xyz_merged.csv"
+from projectviz.config import DATA_DIR
+
+RESULTS_DIR = DATA_DIR / "lhs_xyz_results"
+SETUPS_CSV = DATA_DIR / "lhs_xyz.csv"
+OUT = DATA_DIR / "lhs_xyz_merged.csv"
 
 files = sorted(RESULTS_DIR.glob("setup*.csv"), key=lambda p: int(p.stem.removeprefix("setup")))
 df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)

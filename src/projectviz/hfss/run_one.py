@@ -18,20 +18,19 @@ from pathlib import Path
 
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
-from lhc_parametric_simulations import read_setups, read_current_variation
+from projectviz.config import ANSYS_DIR, DATA_DIR, AEDT_VERSION, NETWORK_CATEGORY
+from projectviz.hfss.lhc_parametric_simulations import read_setups, read_current_variation
 
 # ---------------------------------------------------------------- settings
-SETUPS_CSV = Path(r"C:\Users\teds\Documents\ProjectData\LocalGit\projectViz\data\lhs_xyz.csv")
-AEDT_PATH = Path(r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\vhp_lhs_datacollection.aedt")
+SETUPS_CSV = DATA_DIR / "lhs_xyz.csv"
+AEDT_PATH = ANSYS_DIR / "vhp_lhs_datacollection.aedt"
 DESIGN = "lhs_base1"
 SETUP_NAME = "Setup1"
 OUT_DIR = SETUPS_CSV.with_name(SETUPS_CSV.stem + "_results")   # one CSV per setup in here
 WORK_DIR = AEDT_PATH.parent / "jobs"                           # project copies (deleted after the job)
 KEEP_PROJECT = False   # True: keep the solved copy (fields for plots later; needs lots of disk)
-VERSION = "2023.2"
 NON_GRAPHICAL = True   # cluster: no window
 CORES = 4
-NETWORK_CATEGORY = "Modal Solution Data"
 
 TISSUES = ["headList", "Trachea_Sinus", "bloodList", "Average_Body_Shell_Small", "boneCorticalList",
            "Brain_Grey_Matter", "Brain_White_Matter", "cartilageList", "Cerebellum", "csfList", "eyeList",
@@ -81,10 +80,10 @@ def main(setup_id, cores):
 
     row = {"setup": setup_id, "status": "failed", **s["raw"]}
     t0 = time.perf_counter()
-    desktop = Desktop(version=VERSION, non_graphical=NON_GRAPHICAL, new_desktop=True)
+    desktop = Desktop(version=AEDT_VERSION, non_graphical=NON_GRAPHICAL, new_desktop=True)
     try:
         desktop.odesktop.OpenProject(str(project.resolve()))
-        hfss = Hfss(project=project.stem, design=DESIGN, version=VERSION, new_desktop=False)
+        hfss = Hfss(project=project.stem, design=DESIGN, version=AEDT_VERSION, new_desktop=False)
         for name, val in s["values"].items():
             hfss[name] = val
         print(f"{setup_id}: {s['values']}, {cores} cores")

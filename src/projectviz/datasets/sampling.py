@@ -6,6 +6,8 @@ from scipy.stats import qmc
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
 
+from projectviz.config import DATA_DIR
+
 
 def _square_to_disk(u, v):
     """Shirley-Chiu concentric map: unit square -> unit disk, area-preserving.
@@ -87,7 +89,7 @@ if __name__ == "__main__":
     setups = make_lhs_setups(
         {"cs_xOff": [-40,30], "cs_yOff": [-30,40], "cs_zOff": [-165, -15]},
          n_samples = 50,
-        csv_path="../../data/lhs_xyz.csv",
+        csv_path=DATA_DIR / "lhs_xyz.csv",
         decimals = None,
         units={"cs_xOff": "mm", "cs_yOff": "mm", "cs_zOff": "mm"},
         ellipse=ellipse,

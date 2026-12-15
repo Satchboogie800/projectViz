@@ -6,16 +6,18 @@ from pathlib import Path
 
 from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
 
+from projectviz.config import ANSYS_DIR, DATA_DIR, AEDT_VERSION, FREQ, NETWORK_CATEGORY
+
 # ---------------------------------------------------------------- settings
-# full path to the .aedt file -> {design: swept variable(s)}
+# .aedt file -> {design: swept variable(s)}
 #   "$a"                  one swept variable (as before; CSV layout unchanged)
 #   ["$a_*", "$b_*"]      several variables swept together, e.g. a table sweep;
 #                         glob patterns (* ? [..]) are expanded from the project/design variables
 PROJECTS = {
-    #r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\29x29_vhp_dielectricVar.aedt": {
+    #ANSYS_DIR / "29x29_vhp_dielectricVar.aedt": {
     #    "vhp_dielectricVar": "$a",
     #},
-    r"C:\Users\teds\Documents\ProjectData\AnsysFiles\AnsysSource\vhp_lhs_datacollection.aedt": {
+    ANSYS_DIR / "vhp_lhs_datacollection.aedt": {
         "lhs_base": ["$a_*", "$b_*"],
     },
 }
@@ -33,12 +35,9 @@ EXPRESSIONS = ["b1p_center", "b1m_center", "b1p_avg_WM",
 NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
                        "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",
                        "re(Z(2,2))", "im(Z(2,2))", "dB(S(1,1))", "dB(S(2,1))"]
-NETWORK_CATEGORY = "Modal Solution Data"   # "Terminal Solution Data" for terminal designs
 NETWORK_SETUP = ""   # e.g. "Setup1 : Sweep1" to use the frequency sweep; empty = same as fields
-FREQ = "64MHz"
 SETUP = ""            # e.g. "Setup1 : LastAdaptive"; empty = detect automatically
-OUT = Path(__file__).resolve().parents[2] / "data"   # <repo>/src/<pkg>/script.py -> <repo>/data
-VERSION = "2023.2"    # e.g. "2025.2" if several AEDT versions are installed
+OUT = DATA_DIR
 NON_GRAPHICAL = False # False = watch it work in a visible AEDT window
 DEBUG_CONSOLE = True  # on failure: open a Python console with the loaded data (exit: Ctrl+Z, Enter)
 # -------------------------------------------------------------------------
@@ -111,7 +110,7 @@ def changed_vars(keys, sweep_vars):
     return [[j for j in range(len(sweep_vars)) if k[j] != reference[j]] for k in keys]
 
 
-desktop = Desktop(version=VERSION, non_graphical=NON_GRAPHICAL, new_desktop=True)
+desktop = Desktop(version=AEDT_VERSION, non_graphical=NON_GRAPHICAL, new_desktop=True)
 
 try:
     for project_path, designs in PROJECTS.items():
@@ -134,7 +133,7 @@ try:
                 print(f"SKIP  {project_name} / {design}: design not found (designs: {existing_designs})")
                 continue
             try:
-                hfss = Hfss(project=project_name, design=design, version=VERSION, new_desktop=False)
+                hfss = Hfss(project=project_name, design=design, version=AEDT_VERSION, new_desktop=False)
                 sweep_vars = resolve_vars(hfss, sweep_spec)
                 multi = len(sweep_vars) > 1
 

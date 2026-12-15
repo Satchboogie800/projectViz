@@ -1,20 +1,20 @@
 import math
-from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = PROJECT_ROOT / "data" / "parametric_csv_ba"
+from projectviz.config import DATA_DIR
+
+BA_DIR = DATA_DIR / "parametric_csv_ba"
 STUDY_FILE_PATHS = {
-    "z_off_sph": DATA_DIR / "Birdcage_29x29_sph" / "ltm_zoffset.csv",
-    "z_off_vhp": DATA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_zOffset.csv",
-    "x_off_sph": DATA_DIR / "Birdcage_29x29_sph" / "ltm_xoffset.csv",
-    "x_off_vhp": DATA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_xOffset.csv",
-    "y_off_vhp": DATA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_yOffset.csv",
-    "dielectric_sph": DATA_DIR / "29x29_sph_dielectricVar" / "ltm_dielectricVar.csv",
-    "dielectric_vhp": DATA_DIR / "29x29_vhp_dielectricVar" / "vhp_dielectricVar.csv",
+    "z_off_sph": BA_DIR / "Birdcage_29x29_sph" / "ltm_zoffset.csv",
+    "z_off_vhp": BA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_zOffset.csv",
+    "x_off_sph": BA_DIR / "Birdcage_29x29_sph" / "ltm_xoffset.csv",
+    "x_off_vhp": BA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_xOffset.csv",
+    "y_off_vhp": BA_DIR / "Birdcage_29x29_vhp_parametric" / "vhp_yOffset.csv",
+    "dielectric_sph": BA_DIR / "29x29_sph_dielectricVar" / "ltm_dielectricVar.csv",
+    "dielectric_vhp": BA_DIR / "29x29_vhp_dielectricVar" / "vhp_dielectricVar.csv",
 }
 
 SAR_PREFIXES = ("avgSAR", "maxSAR")

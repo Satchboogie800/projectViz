@@ -1,12 +1,12 @@
 import pandas as pd
-from pathlib import Path
 import yaml
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DESIGNS_FILE = PROJECT_ROOT / 'data' / 'raw' / "vhp_validation_designs.csv"
-VALUES_FILE = PROJECT_ROOT / 'data' / 'raw' / "vhp_validation_values.csv"
-FIELD_DIR = PROJECT_ROOT / "data" / "raw" / "SAR_Plot_Values"
+from projectviz.config import DATA_DIR
+
+DESIGNS_FILE = DATA_DIR / "raw" / "vhp_validation_designs.csv"
+VALUES_FILE = DATA_DIR / "raw" / "vhp_validation_values.csv"
+FIELD_DIR = DATA_DIR / "raw" / "SAR_Plot_Values"
 
 
 def read_validation_csvs():
@@ -21,7 +21,7 @@ def get_studies():
     """
     reads the studies.yaml file for different simulation groups
     """
-    with open(PROJECT_ROOT / "data" / "studies.yaml", encoding="utf-8") as f:
+    with open(DATA_DIR / "studies.yaml", encoding="utf-8") as f:
         studies = yaml.safe_load(f)
     return studies
 
