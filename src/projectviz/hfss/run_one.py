@@ -14,15 +14,11 @@ import shutil
 import sys
 import time
 import traceback
-from pathlib import Path
-from projectviz.hfss.session import open_design
+
+from projectviz.config import ANSYS_DIR, DATA_DIR
+from projectviz.datasets.sampling import read_setups
 from projectviz.hfss.results import read_table
-
-from ansys.aedt.core import Desktop, Hfss  # older PyAEDT: from pyaedt import Desktop, Hfss
-
-from projectviz.config import ANSYS_DIR, DATA_DIR, AEDT_VERSION, NETWORK_CATEGORY
-from projectviz.datasets.quantities import HFSS_EXPRESSIONS
-from projectviz.hfss.lhc_parametric_simulations import read_setups, read_current_variation
+from projectviz.hfss.session import open_design
 
 # ---------------------------------------------------------------- settings
 SETUPS_CSV = DATA_DIR / "lhs_xyz.csv"
@@ -34,11 +30,6 @@ WORK_DIR = AEDT_PATH.parent / "jobs"                           # project copies 
 KEEP_PROJECT = False   # True: keep the solved copy (fields for plots later; needs lots of disk)
 NON_GRAPHICAL = False   # cluster: no window
 CORES = 4
-
-EXPRESSIONS = HFSS_EXPRESSIONS   # names as in AEDT; renamed on load with standardize(df, "hfss")
-NETWORK_EXPRESSIONS = ["re(S(1,1))", "im(S(1,1))", "re(S(2,1))", "im(S(2,1))", "re(S(1,2))",
-                       "im(S(1,2))", "re(S(2,2))", "im(S(2,2))", "re(Z(1,1))", "im(Z(1,1))",
-                       "re(Z(2,2))", "im(Z(2,2))"]
 # -------------------------------------------------------------------------
 
 
@@ -91,11 +82,9 @@ def main(setup_id, cores):
             else:
                 if not hfss.analyze_setup(SETUP_NAME, cores=cores):
                     raise RuntimeError("analyze_setup returned False")
-                solution = f"{SETUP_NAME} : LastAdaptive"
-                row.update(read_current_variation(hfss, solution, s["values"], EXPRESSIONS,
-                                                  "Fields", with_phase=True))
-                row.update(read_current_variation(hfss, solution, s["values"], NETWORK_EXPRESSIONS,
-                                                  NETWORK_CATEGORY, with_phase=False))
+                # all expressions (AEDT names, see datasets/quantities.py) for this one variation
+                results = read_table(hfss, s["values"], setup=f"{SETUP_NAME} : LastAdaptive")
+                row.update(results.iloc[0].drop(s["values"], errors="ignore").to_dict())   # inputs stay in mm
                 row["status"] = "ok"
                 if KEEP_PROJECT:
                     hfss.save_project()

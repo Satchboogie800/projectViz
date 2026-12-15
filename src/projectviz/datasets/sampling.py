@@ -1,4 +1,5 @@
 import csv
+import re
 from pathlib import Path
 
 import numpy as np
@@ -80,49 +81,56 @@ def make_lhs_setups(ranges, n_samples, csv_path, seed=42, decimals=None, units=N
             writer.writerow([s["setup"], *(s[n] for n in names)])
     return setups
 
-x = []
-y = []
-ellipse = ("cs_xOff", "cs_yOff")
-#ellipse = None
+def read_setups(csv_path):
+    """Read a setup CSV from make_lhs_setups. Returns (variables, setups).
+
+    variables: [(name, unit), ...] from headers like "cs_zOff [mm]" -> ("cs_zOff", "mm")
+    setups:    [{"setup": "setup1", "values": {"cs_zOff": "-28.3mm", ...}, "raw": {"cs_zOff": -28.3, ...}}, ...]
+               values = with unit, for AEDT; raw = plain numbers, for the results table
+    """
+    with open(csv_path, newline="") as f:
+        rows = list(csv.reader(f))
+    header, body = rows[0], [r for r in rows[1:] if r]
+    if header[0].strip().lower() != "setup":
+        raise ValueError("first column of the setup CSV must be 'setup'")
+
+    variables = []
+    for col in header[1:]:
+        m = re.fullmatch(r"\s*(.+?)\s*(?:\[(.*)\])?\s*", col)
+        variables.append((m.group(1), (m.group(2) or "").strip()))
+
+    setups = []
+    for row in body:
+        raw = {name: float(v) for (name, _), v in zip(variables, row[1:])}
+        values = {name: f"{raw[name]:.10g}{unit}" for name, unit in variables}
+        setups.append({"setup": row[0].strip(), "values": values, "raw": raw})
+    return variables, setups
+
+
+def plot_xy(setups, xr, yr, ellipse=True):
+    """Scatter plot of the x/y offsets, optionally with the ellipse they were sampled in."""
+    fig, ax = plt.subplots()
+    ax.scatter([s["cs_xOff"] for s in setups], [s["cs_yOff"] for s in setups])
+    if ellipse:
+        ax.add_patch(Ellipse(xy=(sum(xr) / 2, sum(yr) / 2), width=xr[1] - xr[0], height=yr[1] - yr[0],
+                             fill=False, edgecolor="gray"))
+    ax.set_aspect("equal")
+    ax.set_xlabel("X Off (mm)")
+    ax.set_ylabel("Y Off (mm)")
+    ax.grid()
+    return fig
+
 
 if __name__ == "__main__":
+    XR, YR, ZR = [-40, 30], [-30, 40], [-165, -15]
+    ELLIPSE = ("cs_xOff", "cs_yOff")   # None = sample x/y in the full rectangle
     setups = make_lhs_setups(
-        {"cs_xOff": [-40,30], "cs_yOff": [-30,40], "cs_zOff": [-165, -15]},
-         n_samples = 50,
+        {"cs_xOff": XR, "cs_yOff": YR, "cs_zOff": ZR},
+        n_samples=50,
         csv_path=DATA_DIR / "lhs_xyz.csv",
-        decimals = None,
         units={"cs_xOff": "mm", "cs_yOff": "mm", "cs_zOff": "mm"},
-        ellipse=ellipse,
-        seed=1337
+        ellipse=ELLIPSE,
+        seed=1337,
     )
-
-# Plot result
-    for s in setups:
-        x.append(s["cs_xOff"])
-        y.append(s["cs_yOff"])
-
-xr, yr = [-40, 30], [-30, 40]
-
-fig, ax = plt.subplots()
-ax.scatter(x, y)
-if ellipse is not None:
-    ax.add_patch(Ellipse(
-        xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
-        width=xr[1] - xr[0], height=yr[1] - yr[0],       # axis lengths
-        fill=False, edgecolor="gray"))
-    #ax.add_patch(Ellipse(
-    #    xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
-    #    width=(xr[1] - xr[0])*(3/5), height=(yr[1] - yr[0])*(3/5),       # axis lengths
-    #    fill=False, edgecolor="gray"))
-    #ax.add_patch(Ellipse(
-    #    xy=((xr[0] + xr[1]) / 2, (yr[0] + yr[1]) / 2),   # centre
-    #    width=(xr[1] - xr[0])*(1/5), height=(yr[1] - yr[0])*(1/5),       # axis lengths
-    #    fill=False, edgecolor="gray"))
-
-ax.set_aspect("equal")
-#ax.set_xticks(np.arange(-10, 11, 4))
-#ax.set_yticks(np.arange(-10, 11, 4))
-ax.set_xlabel("X Off (mm)")
-ax.set_ylabel("Y Off (mm)")
-ax.grid()
-plt.show()
+    plot_xy(setups, XR, YR, ellipse=ELLIPSE is not None)
+    plt.show()
