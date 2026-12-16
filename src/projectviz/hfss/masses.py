@@ -1,53 +1,49 @@
-"""Tissue masses of the head model: volume × mass density, summed per material. Needed once per model.
+"""Tissue masses of the head model, as HFSS sees them: ∫ mass density dV over each tissue region.
 
-    python masses.py   ->   data/tissue_masses.csv   (tissue, material, mass_kg)
+    python masses.py   ->   data/tissue_masses.csv   (tissue, region, mass_kg)
 
-Works on a temporary copy of the project, so it also runs while another script has the project open.
-Only the geometry is read, no field solution.
+Needed once per model. The calculator integrates over the mesh, so overlapping objects
+(organs inside the skin / fat / body shells) are counted only where they really are.
+(Summing object volumes from the geometry counts the overlaps several times.)
+
+Needs a solved design and the project must not be open elsewhere (e.g. by extract.py).
+The mass expressions are only added temporarily: the project is closed without saving.
 """
-import shutil
-import tempfile
-from pathlib import Path
-
 import pandas as pd
 
 from projectviz.config import ANSYS_DIR, DATA_DIR
-from projectviz.datasets.quantities import TISSUE_MATERIALS
+from projectviz.datasets.quantities import TISSUES
+from projectviz.hfss.results import read_table
 from projectviz.hfss.session import open_design
 
 AEDT_PATH = ANSYS_DIR / "vhp_lhs_datacollection.aedt"
 DESIGN = "lhs_base"
 OUT_CSV = DATA_DIR / "tissue_masses.csv"
-LENGTH_TO_M = {"mm": 1e-3, "cm": 1e-2, "meter": 1.0, "m": 1.0}
 
 
-def material_masses(hfss):
-    """{material (lower case): mass in kg} over all solid objects; objects without a density are skipped."""
-    volume_to_m3 = LENGTH_TO_M[hfss.modeler.model_units] ** 3
-    masses = {}
-    for obj in hfss.modeler.solid_objects:
-        try:
-            density = float(hfss.materials[obj.material_name].mass_density.value)   # kg/m³
-        except (AttributeError, KeyError, TypeError, ValueError):
-            continue                                                             # e.g. PEC
-        key = obj.material_name.lower()
-        masses[key] = masses.get(key, 0.0) + obj.volume * volume_to_m3 * density
-    return masses
+def add_mass_expression(fr, region):
+    """Named expression mass_<region> = ∫ mass density dV over the region (kg)."""
+    name = f"mass_{region}"
+    fr.CalcStack("clear")
+    fr.ClcMaterialValue("Mass Density")
+    fr.EnterVol(region)
+    fr.CalcOp("Integrate")
+    if fr.DoesNamedExpressionExists(name):
+        fr.DeleteNamedExpr(name)
+    fr.AddNamedExpression(name, "Fields")
+    return name
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        copy = Path(tmp) / AEDT_PATH.name
-        shutil.copy2(AEDT_PATH, copy)                  # only the .aedt: geometry, no results
-        with open_design(copy, DESIGN) as hfss:
-            masses = material_masses(hfss)
+    with open_design(AEDT_PATH, DESIGN) as hfss:
+        fr = hfss.odesign.GetModule("FieldsReporter")
+        names = {tissue: add_mass_expression(fr, region) for tissue, region in TISSUES.items()}
+        values = read_table(hfss, {}, expressions=list(names.values()), network=[]).iloc[0]  # nominal
 
-    rows = [{"tissue": t, "material": mat, "mass_kg": masses.get(mat.lower())}
-            for t, (_, mat) in TISSUE_MATERIALS.items()]
-    table = pd.DataFrame(rows)
+    table = pd.DataFrame({"tissue": list(names), "region": list(TISSUES.values()),
+                          "mass_kg": [values[n] for n in names.values()]})
     table.to_csv(OUT_CSV, index=False)
     print(table.to_string(index=False))
-    print(f"total tissue mass: {table['mass_kg'].sum():.2f} kg -> {OUT_CSV}")
-    missing = table.loc[table["mass_kg"].isna(), "material"].tolist()
-    if missing:
-        print(f"no objects found for: {missing} (material names: {sorted(masses)})")
+    tissues = table[~table["tissue"].isin(["head", "trachea"])]
+    print(f"sum of tissues: {tissues['mass_kg'].sum():.2f} kg, head region: "
+          f"{table.set_index('tissue').loc['head', 'mass_kg']:.2f} kg -> {OUT_CSV}")

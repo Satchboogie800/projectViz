@@ -17,7 +17,7 @@ from projectviz.datasets.quantities import HFSS_EXPRESSIONS, NETWORK_EXPRESSIONS
 def read_table(hfss, variables, expressions=HFSS_EXPRESSIONS, network=NETWORK_EXPRESSIONS, setup=None):
     """variables: {name: value} for one value, {name: "All"} for every solved value.
     Names may be patterns like "$a_*" (all variables starting with "$a_").
-    Variables that are not given stay at their nominal value.
+    Variables that are not given stay at their nominal value ({} = the nominal variation).
     setup: e.g. "Setup1 : LastAdaptive"; None = first setup of the design."""
     variables = expand_patterns(hfss, variables)
     setup = setup or default_setup(hfss)
@@ -42,7 +42,7 @@ def read_category(hfss, setup, variables, expressions, category):
     # (they would then be missing from the variation dicts)
     data = hfss.post.get_solution_data(expressions=expressions, setup_sweep_name=setup,
                                        variations=sweep, report_category=category,
-                                       primary_sweep_variable=next(iter(variables)))
+                                       primary_sweep_variable=next(iter(variables), "Freq"))
     if not data:
         raise RuntimeError(f"no {category} data (expression names, setup and variables correct? "
                            f"fields saved for every variation?)")
