@@ -10,8 +10,9 @@ works with a partial file too).
 - summary: one row per factor, all in % (whole-head avg SAR and psSAR: see the "head" columns)
     all        how much the tissues change: power-weighted mean |Δ_tissue| over ALL tissues
                (normalized; weights = absorbed power per tissue = avg SAR × mass)
-    others     the same without the varied tissue itself (only the effect on the other tissues)
     shift      how UNEVENLY all tissues change: power-weighted mean |Δ_tissue − mean Δ| (0 = all alike)
+    others     like all, without the varied tissue itself (only the effect on the other tissues)
+    shift_others  like shift, without the varied tissue (redistribution among the other tissues)
     peak/avg   change of psSAR 1g / avg SAR (whole head): is the hotspot more or less pronounced?
     b1wm       change of B1+ in the WM at fixed input power: how much the coil load changes
 """
@@ -81,7 +82,7 @@ def weighted_change(change, power):
 
 
 def summary(df, norm="b1wm"):
-    """all, others, shift, peak/avg and b1wm per factor (in %), sorted by all."""
+    """all, shift, others, shift_others, peak/avg and b1wm per factor (in %), sorted by all."""
     normed = effect_matrix(df, norm=norm)
     power = power_weights(df)
     peak_avg = df["pssar1g_head"] / df["sar_avg_head"]       # same raw or normalized (B1² cancels)
@@ -92,8 +93,9 @@ def summary(df, norm="b1wm"):
         tissues = list(power.index)
         others = [t for t in tissues if t != own_tissue(factor)]
         all_tissues, shift = weighted_change(normed.loc[factor, tissues], power[tissues])
-        other_tissues, _ = weighted_change(normed.loc[factor, others], power[others])
-        rows[factor] = {"all": all_tissues, "others": other_tissues, "shift": shift,
+        other_tissues, shift_others = weighted_change(normed.loc[factor, others], power[others])
+        rows[factor] = {"all": all_tissues, "shift": shift,
+                        "others": other_tissues, "shift_others": shift_others,
                         "peak/avg": peak_avg[factor], "b1wm": b1wm[factor]}
     return pd.DataFrame(rows).T.sort_values("all", ascending=False)
 
@@ -123,7 +125,7 @@ def plot_effects(effect, title, limit=None, hide_own=True, summary_table=None):
         fig, ax = plt.subplots(figsize=(1.5 + 0.6 * n_cols, 2.5 + 0.35 * n_rows), layout="constrained")
     else:                                               # second, narrow panel for the summary
         fig, (ax, ax_sum) = plt.subplots(1, 2, sharey=True, figsize=(4 + 0.6 * n_cols, 2.5 + 0.35 * n_rows),
-                                         width_ratios=[n_cols, 5], layout="constrained")
+                                         width_ratios=[n_cols, 6], layout="constrained")
     im = ax.imshow(shown, cmap=cmap, norm=TwoSlopeNorm(vmin=-limit, vcenter=0, vmax=limit), aspect="auto")
     ax.set_xticks(range(n_cols), effect.columns, rotation=45, ha="right")
     ax.set_yticks(range(n_rows), effect.index)
@@ -131,7 +133,7 @@ def plot_effects(effect, title, limit=None, hide_own=True, summary_table=None):
         if abs(v) >= 0.05:
             ax.text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=7)
     if summary_table is not None:
-        cols = ["all", "others", "shift", "peak/avg", "b1wm"]
+        cols = ["all", "shift", "others", "shift_others", "peak/avg", "b1wm"]
         values = summary_table.loc[effect.index, cols]
         ax_sum.imshow(np.zeros(values.shape), cmap="Greys", vmin=0, vmax=1, aspect="auto")   # empty grid
         for (i, j), v in np.ndenumerate(values.values):
