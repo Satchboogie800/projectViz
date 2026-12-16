@@ -7,18 +7,18 @@ works with a partial file too).
     raw  = fixed input power (includes changed coupling / B1)
     b1wm = SAR / B1+²(WM): same B1+ in the brain -> only redistribution
   For σ of a tissue, its own avg SAR is divided by 1.3 first (SAR = σ|E|²/2ρ): only the field effect.
-- summary: one row per factor, all in %
-    net_raw  change of the whole-head avg SAR at fixed input power
-    net      the same at equal B1+ (normalized)
-    shift    how unevenly the tissues change: power-weighted mean |Δ_tissue − mean Δ| (normalized),
-             own tissue left out; weights = absorbed power per tissue (avg SAR × mass)
-    peak     change of the whole-model psSAR 1g (normalized)
-    importance = the largest of the four absolute values
+- summary: one row per factor, all in % (whole-head avg SAR and psSAR: see the "head" columns)
+    all        how much the tissues change: power-weighted mean |Δ_tissue| over ALL tissues
+               (normalized; weights = absorbed power per tissue = avg SAR × mass)
+    others     the same without the varied tissue itself (only the effect on the other tissues)
+    shift      how UNEVENLY all tissues change: power-weighted mean |Δ_tissue − mean Δ| (0 = all alike)
+    peak/avg   change of psSAR 1g / avg SAR (whole head): is the hotspot more or less pronounced?
+    b1wm       change of B1+ in the WM at fixed input power: how much the coil load changes
 """
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import TwoSlopeNorm
+from matplotlib.colors import ListedColormap, TwoSlopeNorm
 
 from projectviz.config import DATA_DIR
 from projectviz.datasets.load import add_per_b1, load_csv
@@ -73,22 +73,29 @@ def power_weights(df, masses_csv=None):
     return sar * mass[tissues]
 
 
+def weighted_change(change, power):
+    """Power-weighted mean |change| and mean deviation from the (signed) mean change, both in %."""
+    w = power / power.sum()
+    mean = (w * change).sum()
+    return (w * change.abs()).sum(), (w * (change - mean).abs()).sum()
+
+
 def summary(df, norm="b1wm"):
-    """net_raw, net, shift, peak and importance per factor (in %), most important first."""
-    raw, normed = effect_matrix(df), effect_matrix(df, norm=norm)
-    peak = effect_matrix(df, norm=norm, quantity="pssar1g")["head"]
+    """all, others, shift, peak/avg and b1wm per factor (in %), sorted by all."""
+    normed = effect_matrix(df, norm=norm)
     power = power_weights(df)
+    peak_avg = df["pssar1g_head"] / df["sar_avg_head"]       # same raw or normalized (B1² cancels)
+    peak_avg = (peak_avg / peak_avg["baseline"] - 1) * 100
+    b1wm = (df["b1p_wm"] / df.loc["baseline", "b1p_wm"] - 1) * 100
     rows = {}
     for factor in normed.index:
-        others = [t for t in power.index if t != own_tissue(factor)]
-        w = power[others] / power[others].sum()
-        change = normed.loc[factor, others]
-        mean = (w * change).sum()                              # power-weighted mean change
-        rows[factor] = {"net_raw": raw.loc[factor, "head"], "net": normed.loc[factor, "head"],
-                        "shift": (w * (change - mean).abs()).sum(), "peak": peak[factor]}
-    table = pd.DataFrame(rows).T
-    table["importance"] = table.abs().max(axis=1)
-    return table.sort_values("importance", ascending=False)
+        tissues = list(power.index)
+        others = [t for t in tissues if t != own_tissue(factor)]
+        all_tissues, shift = weighted_change(normed.loc[factor, tissues], power[tissues])
+        other_tissues, _ = weighted_change(normed.loc[factor, others], power[others])
+        rows[factor] = {"all": all_tissues, "others": other_tissues, "shift": shift,
+                        "peak/avg": peak_avg[factor], "b1wm": b1wm[factor]}
+    return pd.DataFrame(rows).T.sort_values("all", ascending=False)
 
 
 def coupling(df):
@@ -100,7 +107,7 @@ def coupling(df):
 
 def plot_effects(effect, title, limit=None, hide_own=True, summary_table=None):
     """Heatmap factor × tissue, values in %, red = SAR up, blue = SAR down.
-    hide_own: grey out the changed factor's own tissue (trivial effect), so the colour scale
+    hide_own: colour the changed factor's own tissue light green (trivial effect), so the colour scale
     shows the effects on the other tissues. Its value is still written in the cell.
     summary_table: output of summary(); its values are written to the right of each row."""
     shown = effect.copy()                               # colours; effect itself keeps all numbers
@@ -109,14 +116,14 @@ def plot_effects(effect, title, limit=None, hide_own=True, summary_table=None):
             if own_tissue(factor) in shown.columns:
                 shown.loc[factor, own_tissue(factor)] = np.nan
     limit = limit or max(np.nanmax(np.abs(shown.values)), 1e-3)
-    cmap = plt.get_cmap("RdBu_r").copy()
-    cmap.set_bad("lightgrey")                           # hidden cells
+    cmap = ListedColormap(plt.get_cmap("RdBu_r")(np.linspace(0.15, 0.85, 256)))   # lighter ends: black text stays readable
+    cmap.set_bad("#b7e4a8")                             # varied tissue: light green (not in RdBu)
     n_rows, n_cols = effect.shape
     if summary_table is None:
-        fig, ax = plt.subplots(figsize=(1.5 + 0.6 * n_cols, 1.5 + 0.35 * n_rows))
+        fig, ax = plt.subplots(figsize=(1.5 + 0.6 * n_cols, 2.5 + 0.35 * n_rows), layout="constrained")
     else:                                               # second, narrow panel for the summary
-        fig, (ax, ax_sum) = plt.subplots(1, 2, sharey=True, figsize=(4 + 0.6 * n_cols, 1.5 + 0.35 * n_rows),
-                                         gridspec_kw={"width_ratios": [n_cols, 4], "wspace": 0.05})
+        fig, (ax, ax_sum) = plt.subplots(1, 2, sharey=True, figsize=(4 + 0.6 * n_cols, 2.5 + 0.35 * n_rows),
+                                         width_ratios=[n_cols, 5], layout="constrained")
     im = ax.imshow(shown, cmap=cmap, norm=TwoSlopeNorm(vmin=-limit, vcenter=0, vmax=limit), aspect="auto")
     ax.set_xticks(range(n_cols), effect.columns, rotation=45, ha="right")
     ax.set_yticks(range(n_rows), effect.index)
@@ -124,15 +131,15 @@ def plot_effects(effect, title, limit=None, hide_own=True, summary_table=None):
         if abs(v) >= 0.05:
             ax.text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=7)
     if summary_table is not None:
-        cols = ["net", "shift", "peak", "importance"]
+        cols = ["all", "others", "shift", "peak/avg", "b1wm"]
         values = summary_table.loc[effect.index, cols]
         ax_sum.imshow(np.zeros(values.shape), cmap="Greys", vmin=0, vmax=1, aspect="auto")   # empty grid
         for (i, j), v in np.ndenumerate(values.values):
-            ax_sum.text(j, i, f"{v:+.1f}" if cols[j] in ("net", "peak") else f"{v:.1f}",
-                        ha="center", va="center", fontsize=7, fontweight="bold" if j == 3 else None)
-        ax_sum.set_xticks(range(4), cols, rotation=45, ha="right")
+            ax_sum.text(j, i, f"{v:+.1f}" if cols[j] in ("peak/avg", "b1wm") else f"{v:.1f}", ha="center",
+                        va="center", fontsize=7)
+        ax_sum.set_xticks(range(len(cols)), cols, rotation=45, ha="right")
         ax_sum.tick_params(left=False)
-    fig.colorbar(im, ax=fig.axes, label="SAR change (%)", fraction=0.02, pad=0.02)
+    fig.colorbar(im, ax=fig.axes, label="SAR change (%)", fraction=0.02)
     ax.set_title(title)
     return fig
 
@@ -142,13 +149,13 @@ if __name__ == "__main__":
     table = summary(df)
     print(f"{len(df) - 1} factors so far\n")
     print("coupling (%):\n", coupling(df).round(2), "\n")
-    print("summary (%), most important first:\n", table.round(2).to_string(), "\n")
+    print("summary (%), sorted by all:\n", table.round(2).to_string(), "\n")
 
-    plot_effects(effect_matrix(df), "avg SAR change, fixed input power (%) - grey: own tissue")
-    plot_effects(effect_matrix(df, norm="b1wm"), "avg SAR / B1+²(WM) change (%) - grey: own tissue",
+    #plot_effects(effect_matrix(df), "avg SAR change, fixed input power (%)")
+    plot_effects(effect_matrix(df, norm="b1wm"), "avg SAR / B1+²(WM) change (%)",
                  summary_table=table)
-    plot_effects(effect_matrix(df, quantity="pssar1g"),
-                 "psSAR 1g change, fixed input power (%) - grey: own tissue")
+    #plot_effects(effect_matrix(df, quantity="pssar1g"),
+    #             "psSAR 1g fixed input power (%)")
     plot_effects(effect_matrix(df, norm="b1wm", quantity="pssar1g"),
-                 "psSAR 1g / B1+²(WM) change (%) - grey: own tissue", summary_table=table)
+                 "psSAR 1g / B1+²(WM) change (%)", summary_table=table)
     plt.show()
