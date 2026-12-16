@@ -37,7 +37,7 @@ def add_per_b1(df):
 
 
 def load_results(folder=DATA_DIR / "lhs_xyz_results", setups_csv=DATA_DIR / "lhs_xyz.csv"):
-    """Combine the one-row CSVs from run_one.py (setup*.csv) into one table (common names).
+    """Combine the one-row CSVs from extract_one.py (setup*.csv) into one table (common names).
     Prints which setups of the setup CSV are missing or failed."""
     files = sorted(folder.glob("setup*.csv"), key=lambda p: int(p.stem.removeprefix("setup")))
     if not files:
