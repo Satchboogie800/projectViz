@@ -33,7 +33,7 @@ def add_per_b1(df):
         b1_ut_squared = (df[b1_col] * 1e6) ** 2
         for col in sar_cols:
             new[f"{col}_per_{suffix}"] = df[col] / b1_ut_squared
-    return df.assign(**new)
+    return pd.concat([df, pd.DataFrame(new, index=df.index)], axis=1)   # all new columns at once
 
 
 def load_results(folder=DATA_DIR / "lhs_xyz_results", setups_csv=DATA_DIR / "lhs_xyz.csv"):

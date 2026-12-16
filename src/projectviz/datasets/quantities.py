@@ -37,6 +37,26 @@ TISSUES = {
     "body": "Average_Body_Shell_Small",
 }
 
+# tissue code -> (name in the dielectric factors $a_<name> / $b_<name>, HFSS material name)
+# (air has factors $a_air / $b_air too, but no tissue region; the head is all tissues together)
+TISSUE_MATERIALS = {
+    "gm": ("brainGreyMatter", "brainGreyMatter"),
+    "wm": ("brainWhiteMatter", "brainWhiteMatter"),
+    "cerebellum": ("cerebellum", "cerebellum"),
+    "csf": ("csf", "cerebrospinalFluid"),
+    "eye": ("eye", "eyeVitrousHumor"),
+    "skin": ("skin", "skin"),
+    "fat": ("fat", "fatAverageInfiltrated"),
+    "bone": ("boneCortical", "boneCortical"),
+    "cartilage": ("cartilage", "cartilage"),
+    "blood": ("blood", "blood"),
+    "tongue": ("tongue", "tongue"),
+    "tooth": ("tooth", "tooth"),
+    "spinal": ("nerve", "nerve"),
+    "lung": ("lung", "lungInflated"),
+    "body": ("bodyAverage", "bodyAverage"),
+}
+
 # ---------------------------------------------------------------- source formats -> new names
 # HFSS: named calculator expressions in the AEDT project (run_one.py, extract.py)
 RENAME_HFSS = {"b1p_center": "b1p_center", "b1m_center": "b1m_center", "b1p_avg_WM": "b1p_wm"}
