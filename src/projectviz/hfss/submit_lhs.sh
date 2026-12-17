@@ -6,14 +6,15 @@
 
 # ---------------------------------------------------------------- settings
 FIRST=1
-LAST=50
+LAST=1          # test: only setup1 (compare with the institute PC result)
 SOLVE_CORES=16
 SOLVE_MEM=64G           # check with: sacct -j <jobid> --format=JobID,MaxRSS,Elapsed
 SOLVE_TIME=04:00:00
 EXTRACT_MEM=16G
 EXTRACT_TIME=02:00:00
 MAX_SOLVES=1
-ANSYS_MODULE="ansys"    # exact name/version: run  module avail  on hpclogin
+ANSYS_MODULE="ansys/2025.R2"
+AEDT_ENV="export AEDT_VERSION=2025.2 ANSYSEM_ROOT252=/ansys_inc/2025R2/v252/AnsysEM"
 
 REPO=$HOME/projectViz
 PY=$REPO/.venv/bin/python
@@ -39,12 +40,12 @@ mkdir -p "$WORK_DIR/logs" "$RESULTS"
 solve_id=$(sbatch --parsable --job-name=lhs_solve --array=$FIRST-$LAST%$MAX_SOLVES \
     --cpus-per-task=$SOLVE_CORES --mem=$SOLVE_MEM --time=$SOLVE_TIME \
     --output="$WORK_DIR/logs/solve_%a.log" \
-    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $PY $HFSS/solve_one.py \$SLURM_ARRAY_TASK_ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
+    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/solve_one.py \$SLURM_ARRAY_TASK_ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
 echo "solve array: $solve_id"
 
 extract_id=$(sbatch --parsable --job-name=lhs_extract --array=$FIRST-$LAST \
     --dependency=aftercorr:$solve_id \
     --cpus-per-task=1 --mem=$EXTRACT_MEM --time=$EXTRACT_TIME \
     --output="$WORK_DIR/logs/extract_%a.log" \
-    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $PY $HFSS/extract_one.py \$SLURM_ARRAY_TASK_ID $FOLDERS $CLEANUP")
+    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/extract_one.py \$SLURM_ARRAY_TASK_ID $FOLDERS $CLEANUP")
 echo "extract array: $extract_id"
