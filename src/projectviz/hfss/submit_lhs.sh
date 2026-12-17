@@ -14,7 +14,9 @@ EXTRACT_MEM=16G
 EXTRACT_TIME=02:00:00
 MAX_SOLVES=1
 ANSYS_MODULE="ansys/2025.R2"
-AEDT_ENV="export AEDT_VERSION=2025.2 ANSYSEM_ROOT252=/ansys_inc/2025R2/v252/AnsysEM"
+# AEDT on the cluster has no service pack: old-style gRPC start (PYAEDT_USE_PRE_GRPC_ARGS)
+# and insecure mode (~/pyaedt_settings.yaml with  grpc: grpc_secure_mode: false)
+AEDT_ENV="export AEDT_VERSION=2025.2 ANSYSEM_ROOT252=/ansys_inc/2025R2/v252/AnsysEM PYAEDT_USE_PRE_GRPC_ARGS=True"
 
 REPO=$HOME/projectViz
 PY=$REPO/.venv/bin/python
