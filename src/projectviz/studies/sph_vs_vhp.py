@@ -10,6 +10,7 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
 
 from projectviz.config import DATA_DIR
@@ -54,10 +55,12 @@ def align(x1, y1, x2, y2, shift=0.0):
     return x1[inside], y1[inside], np.interp(x1[inside], x2, y2)
 
 
-def residual_table(df_vhp, df_sph, columns, shift=0):
+def residual_table(df_vhp, df_sph, columns, shift=0, scaled=True):
     """|VHP − a·sphere| / mean|VHP| per position (rows) and quantity (columns).
-    a = best scaling factor per quantity over the whole sweep, so this measures the SHAPE:
-    0 = same shape after scaling, 1 = differences as large as the values themselves.
+    scaled=True:  a = best scaling factor per quantity over the whole sweep -> measures the SHAPE
+    scaled=False: a = 1 -> absolute difference (shape AND level)
+    0 = identical, 1 = differences as large as the values themselves.
+    Where scaled is small but unscaled is large, the sphere is only off by a constant factor.
     shift: in steps of the VHP grid spacing (e.g. -1 = sphere moved one step down)."""
     columns = [c for c in columns if c in df_vhp.columns and c in df_sph.columns]
     x1, x2 = df_vhp.iloc[:, 0].to_numpy(), df_sph.iloc[:, 0].to_numpy()
@@ -65,24 +68,28 @@ def residual_table(df_vhp, df_sph, columns, shift=0):
     residuals = {}
     for col in columns:
         x, y1, y2 = align(x1, df_vhp[col], x2, df_sph[col], shift * dx)
-        a, _ = best_scale(y1, y2)
+        a = best_scale(y1, y2)[0] if scaled else 1.0
         residuals[col] = np.abs(y1 - a * y2) / np.abs(y1).mean()
     return pd.DataFrame(residuals, index=pd.Index(x, name=df_vhp.columns[0]))
 
 
-def plot_residuals(df_vhp, df_sph, columns, shifts=(0,)):
-    """Heatmap of residual_table per shift: quantity (rows) over position (x axis)."""
+def plot_residuals(df_vhp, df_sph, columns, shifts=(0,), scaled=True, title=""):
+    """Heatmap of residual_table per shift: quantity (rows) over position (x axis).
+    Colour scale: linear 0-1 for scaled, logarithmic 0.03-10 for absolute (the absolute values
+    span more than two orders of magnitude; values below 0.03 are shown as 0.03)."""
     dx = df_vhp.iloc[1, 0] - df_vhp.iloc[0, 0]
     fig, axs = plt.subplots(1, len(shifts), squeeze=False, figsize=(4 * len(shifts), 11),
                             sharey=True, sharex=True)
     for ax, shift in zip(axs[0], shifts):
-        table = residual_table(df_vhp, df_sph, columns, shift)
+        table = residual_table(df_vhp, df_sph, columns, shift, scaled)
         columns = list(table.columns)
-        im = ax.imshow(table.T, aspect="auto", vmin=0, vmax=1,
+        scale = dict(vmin=0, vmax=1) if scaled else dict(norm=LogNorm(vmin=0.03, vmax=10))
+        im = ax.imshow(table.T, aspect="auto", **scale,
                        extent=[table.index[0] - dx / 2, table.index[-1] + dx / 2, len(columns) - 0.5, -0.5])
         ax.set_yticks(range(len(columns)), columns)
         ax.set_title(f"sphere shifted by {shift * dx:g}")
     fig.colorbar(im)
+    fig.suptitle(f"{title} - {'scaled (shape only)' if scaled else 'absolute (shape + level)'}")
     return fig
 
 
@@ -185,9 +192,11 @@ if __name__ == "__main__":
         ranking = rank_positions(data[vhp], data[sph], columns)
         print(f"\n{name}: best 3 and worst 3 positions\n{pd.concat([ranking.head(3), ranking.tail(3)])}")
 
-    plot_residuals(data["z_off_vhp"], data["z_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
-    plot_residuals(data["x_off_vhp"], data["x_off_sph"], columns, shifts=(-2, -1, 0, 1, 2))
-    plot_residuals(data["dielectric_vhp"], data["dielectric_sph"], columns, shifts=(-2, -1, 0, 1, 2))
+    # residual heatmaps, scaled and absolute: scaled small + absolute large = only a constant offset
+    for name, (vhp, sph) in {"z offset": ("z_off_vhp", "z_off_sph"), "x offset": ("x_off_vhp", "x_off_sph"),
+                             "dielectric": ("dielectric_vhp", "dielectric_sph")}.items():
+        for scaled in (True, False):
+            plot_residuals(data[vhp], data[sph], columns, shifts=(-2, -1, 0, 1, 2), scaled=scaled, title=name)
 
     # plot_best_shift(data["z_off_vhp"], data["z_off_sph"], "sar_avg_csf_per_b1wm")
     plot_all_comparisons(data)

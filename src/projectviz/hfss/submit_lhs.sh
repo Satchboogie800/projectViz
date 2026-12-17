@@ -1,7 +1,7 @@
 #!/bin/bash -l
 # Submit the LHS setups to Slurm as two job arrays:
 #   solve   : solve_one.py,   many cores, MAX_SOLVES at a time
-#   extract : extract_one.py, 1 core, task N starts as soon as solve task N finished ok (aftercorr)
+#   extract : extract_one.py, 1 core each, task N is queued as soon as solve task N finished ok (aftercorr)
 # Edit the settings, then:  bash submit_lhs.sh
 
 # ---------------------------------------------------------------- settings
@@ -13,7 +13,6 @@ SOLVE_TIME=04:00:00
 EXTRACT_MEM=16G
 EXTRACT_TIME=02:00:00
 MAX_SOLVES=1
-MAX_EXTRACTS=8
 ANSYS_MODULE="ansys"    # exact name/version: run  module avail  on hpclogin
 
 REPO=$HOME/projectViz
@@ -43,7 +42,7 @@ solve_id=$(sbatch --parsable --job-name=lhs_solve --array=$FIRST-$LAST%$MAX_SOLV
     --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $PY $HFSS/solve_one.py \$SLURM_ARRAY_TASK_ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
 echo "solve array: $solve_id"
 
-extract_id=$(sbatch --parsable --job-name=lhs_extract --array=$FIRST-$LAST%$MAX_EXTRACTS \
+extract_id=$(sbatch --parsable --job-name=lhs_extract --array=$FIRST-$LAST \
     --dependency=aftercorr:$solve_id \
     --cpus-per-task=1 --mem=$EXTRACT_MEM --time=$EXTRACT_TIME \
     --output="$WORK_DIR/logs/extract_%a.log" \
