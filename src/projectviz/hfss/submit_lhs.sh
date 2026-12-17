@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------- settings
 FIRST=1
 LAST=1          # test: only setup1 (compare with the institute PC result)
-SOLVE_CORES=16
+SOLVE_CORES=16          # requested as tasks (AEDT counts Slurm tasks, not cpus-per-task)
 SOLVE_MEM=64G           # check with: sacct -j <jobid> --format=JobID,MaxRSS,Elapsed
 SOLVE_TIME=04:00:00
 EXTRACT_MEM=16G
@@ -41,7 +41,7 @@ fi
 mkdir -p "$WORK_DIR/logs" "$RESULTS"
 
 solve_id=$(sbatch --parsable --job-name=lhs_solve --array=$FIRST-$LAST%$MAX_SOLVES \
-    --cpus-per-task=$SOLVE_CORES --mem=$SOLVE_MEM --time=$SOLVE_TIME \
+    --nodes=1 --ntasks=$SOLVE_CORES --cpus-per-task=1 --mem=$SOLVE_MEM --time=$SOLVE_TIME \
     --output="$WORK_DIR/logs/solve_%a.log" \
     --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/solve_one.py \$SLURM_ARRAY_TASK_ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
 echo "solve array: $solve_id"
