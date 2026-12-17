@@ -24,6 +24,10 @@ def solve(project, values, cores):
     status = {"status": "failed", "cores": cores}
     try:
         with open_design(project, DESIGN, NON_GRAPHICAL) as hfss:
+            vm = hfss.variable_manager
+            missing = [n for n in values if n not in [*vm.project_variable_names, *vm.design_variable_names]]
+            if missing:   # setting them would silently create new variables without any effect
+                raise RuntimeError(f"variables from the setups CSV not in the project: {missing}")
             for name, val in values.items():
                 hfss[name] = val
             print(f"{project.stem}: {values}, {cores} cores")

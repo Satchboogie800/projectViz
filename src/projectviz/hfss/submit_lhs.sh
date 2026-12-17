@@ -6,13 +6,13 @@
 
 # ---------------------------------------------------------------- settings
 FIRST=1
-LAST=1          # test: only setup1 (compare with the institute PC result)
-SOLVE_CORES=16          # requested as tasks (AEDT counts Slurm tasks, not cpus-per-task)
-SOLVE_MEM=64G           # check with: sacct -j <jobid> --format=JobID,MaxRSS,Elapsed
-SOLVE_TIME=04:00:00
-EXTRACT_MEM=16G
+LAST=1000
+SOLVE_CORES=4           # requested as tasks (AEDT counts Slurm tasks, not cpus-per-task)
+SOLVE_MEM=32G           # check with: sacct -j <jobid> --format=JobID,MaxRSS,Elapsed
+SOLVE_TIME=02:00:00
+EXTRACT_MEM=10G
 EXTRACT_TIME=02:00:00
-MAX_SOLVES=1
+MAX_SOLVES=10
 ANSYS_MODULE="ansys/2025.R2"
 # Cluster runs AlmaLinux 9, which AEDT does not officially list -> skip the OS check (ANS_IGNOREOS).
 # AEDT on the cluster has no service pack: old-style gRPC start (PYAEDT_USE_PRE_GRPC_ARGS)
@@ -22,7 +22,7 @@ AEDT_ENV="export AEDT_VERSION=2025.2 ANSYSEM_ROOT252=/ansys_inc/2025R2/v252/Ansy
 REPO=$HOME/projectViz
 PY=$REPO/.venv/bin/python
 HFSS=$REPO/src/projectviz/hfss
-SETUPS=$REPO/data/lhs_xyz.csv
+SETUPS=$REPO/data/lhs_full.csv              # setups to solve (make with datasets/sampling.py)
 # Storage (TUHH HPC): $HOME 20 GB quota -> only repo + result CSVs.
 #   $WORK (/work) 5 TB, deleted after 2 months -> solved projects. Seen by all nodes.
 #   $SCRATCH is local per node -> NOT usable here (solve and extract run on different nodes).

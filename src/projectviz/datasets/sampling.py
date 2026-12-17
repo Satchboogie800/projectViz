@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
 
 from projectviz.config import DATA_DIR
+from projectviz.datasets.quantities import TISSUE_MATERIALS
 
 
 def _square_to_disk(u, v):
@@ -27,8 +28,28 @@ def _square_to_disk(u, v):
     return r * np.cos(phi), r * np.sin(phi)
 
 
+def dielectric_ranges(lhs_eps, lhs_sigma, spread=0.2):
+    """Factor ranges for the dielectric variables, split into LHS and random ("noise") ones.
+
+    lhs_eps, lhs_sigma : tissue codes (keys of TISSUE_MATERIALS, e.g. ["body", "bone", "gm"])
+                         whose permittivity ($a_) / conductivity ($b_) factor goes into the LHS
+    spread             : 0.2 -> every factor in [0.8, 1.2]
+    Returns (lhs, noise), both {"$a_bodyAverage": [0.8, 1.2], ...}.
+    All other tissues go into noise; air is left out (stays at 1).
+    """
+    for code in [*lhs_eps, *lhs_sigma]:
+        if code not in TISSUE_MATERIALS:
+            raise ValueError(f"unknown tissue {code!r}, use one of {list(TISSUE_MATERIALS)}")
+    rng = [1 - spread, 1 + spread]
+    lhs, noise = {}, {}
+    for code, (factor, _) in TISSUE_MATERIALS.items():
+        (lhs if code in lhs_eps else noise)[f"$a_{factor}"] = rng
+        (lhs if code in lhs_sigma else noise)[f"$b_{factor}"] = rng
+    return lhs, noise
+
+
 def make_lhs_setups(ranges, n_samples, csv_path, seed=42, decimals=None, units=None,
-                    ellipse=None, centered=False):
+                    ellipse=None, centered=False, noise=None):
     """Create simulation setups by Latin Hypercube Sampling and save them as CSV.
 
     ranges    : {"cs_zOff": [-165, -15], "head_x": [-40, 30], ...}  -> variable: [min, max]
@@ -40,6 +61,8 @@ def make_lhs_setups(ranges, n_samples, csv_path, seed=42, decimals=None, units=N
     ellipse   : pair of variable names, e.g. ("head_x", "head_y"): these two are sampled evenly
                 inside the ellipse inscribed in their [min, max] box instead of the full rectangle
     centered  : True -> every point in the middle of its LHS bin (no points on edges)
+    noise     : {"$a_blood": [0.8, 1.2], ...} -> extra variables drawn uniformly at random per setup,
+                independent of the LHS (they are stored in the CSV and the results like all others)
 
     Returns the setups as a list of dicts: [{"setup": "setup1", "cs_zOff": -132.0, ...}, ...]
     """
@@ -60,6 +83,15 @@ def make_lhs_setups(ranges, n_samples, csv_path, seed=42, decimals=None, units=N
         dx, dy = _square_to_disk(unit[:, i], unit[:, j])
         values[:, i] = (lo[i] + hi[i]) / 2 + (hi[i] - lo[i]) / 2 * dx
         values[:, j] = (lo[j] + hi[j]) / 2 + (hi[j] - lo[j]) / 2 * dy
+
+    if noise:
+        overlap = set(noise) & set(names)
+        if overlap:
+            raise ValueError(f"variables both in ranges and noise: {sorted(overlap)}")
+        rng = np.random.default_rng(seed)
+        random_values = np.column_stack([rng.uniform(lo_, hi_, n_samples) for lo_, hi_ in noise.values()])
+        names += list(noise)
+        values = np.column_stack([values, random_values])
 
     if decimals is not None:
         for j, name in enumerate(names):
@@ -123,14 +155,24 @@ def plot_xy(setups, xr, yr, ellipse=True):
 
 if __name__ == "__main__":
     XR, YR, ZR = [-40, 30], [-30, 40], [-165, -15]
-    ELLIPSE = ("cs_xOff", "cs_yOff")   # None = sample x/y in the full rectangle
+    ELLIPSE = ("cs_xOff", "cs_yOff")             # None = sample x/y in the full rectangle
+    LHS_EPS = ["body", "bone", "gm"]             # permittivity factors in the LHS
+    LHS_SIGMA = ["body", "bone", "gm", "csf"]    # conductivity factors in the LHS
+    SPREAD = 0.2                                 # all factors in [1 - SPREAD, 1 + SPREAD]
+
+    lhs_factors, noise_factors = dielectric_ranges(LHS_EPS, LHS_SIGMA, SPREAD)
     setups = make_lhs_setups(
-        {"cs_xOff": XR, "cs_yOff": YR, "cs_zOff": ZR},
-        n_samples=50,
-        csv_path=DATA_DIR / "lhs_xyz.csv",
+        {"cs_xOff": XR, "cs_yOff": YR, "cs_zOff": ZR, **lhs_factors},
+        n_samples=1000,
+        csv_path=DATA_DIR / "lhs_full.csv",
         units={"cs_xOff": "mm", "cs_yOff": "mm", "cs_zOff": "mm"},
+        decimals={"cs_xOff": 2, "cs_yOff": 2, "cs_zOff": 2,
+                  **{name: 4 for name in [*lhs_factors, *noise_factors]}},
         ellipse=ELLIPSE,
-        seed=1337,
+        noise=noise_factors,
+        seed=2026,
     )
+    print(f"{len(setups)} setups, LHS: {['cs_xOff', 'cs_yOff', 'cs_zOff', *lhs_factors]}")
+    print(f"random: {list(noise_factors)}")
     plot_xy(setups, XR, YR, ellipse=ELLIPSE is not None)
     plt.show()
