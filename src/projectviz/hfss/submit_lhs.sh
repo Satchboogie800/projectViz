@@ -40,15 +40,22 @@ if [ -n "$ARCHIVE" ]; then
 fi
 mkdir -p "$WORK_DIR/logs" "$RESULTS"
 
-solve_id=$(sbatch --parsable --job-name=lhs_solve --array=$FIRST-$LAST%$MAX_SOLVES \
-    --nodes=1 --ntasks=$SOLVE_CORES --cpus-per-task=1 --mem=$SOLVE_MEM --time=$SOLVE_TIME \
-    --output="$WORK_DIR/logs/solve_%a.log" \
-    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/solve_one.py \$SLURM_ARRAY_TASK_ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
-echo "solve array: $solve_id"
+# Slurm allows array indices only up to MaxArraySize-1 (999 here), so the arrays run 0..N-1
+# and every task computes its setup number: setup = FIRST + index. Logs keep the setup number;
+# Slurm's own output (only used if a job dies before Python starts) goes to logs/slurm/.
+N=$((LAST - FIRST + 1))
+SETUP_ID="ID=\$((SLURM_ARRAY_TASK_ID + $FIRST))"
+mkdir -p "$WORK_DIR/logs/slurm"
 
-extract_id=$(sbatch --parsable --job-name=lhs_extract --array=$FIRST-$LAST \
+solve_id=$(sbatch --parsable --job-name=lhs_solve --array=0-$((N - 1))%$MAX_SOLVES \
+    --nodes=1 --ntasks=$SOLVE_CORES --cpus-per-task=1 --mem=$SOLVE_MEM --time=$SOLVE_TIME \
+    --output="$WORK_DIR/logs/slurm/solve_%a.out" \
+    --wrap="$SETUP_ID; exec > $WORK_DIR/logs/solve_\$ID.log 2>&1; . /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/solve_one.py \$ID $SOLVE_CORES --aedt $AEDT $FOLDERS")
+echo "solve array: $solve_id  (setups $FIRST-$LAST = array 0-$((N - 1)))"
+
+extract_id=$(sbatch --parsable --job-name=lhs_extract --array=0-$((N - 1)) \
     --dependency=aftercorr:$solve_id \
     --cpus-per-task=1 --mem=$EXTRACT_MEM --time=$EXTRACT_TIME \
-    --output="$WORK_DIR/logs/extract_%a.log" \
-    --wrap=". /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/extract_one.py \$SLURM_ARRAY_TASK_ID $FOLDERS $CLEANUP")
+    --output="$WORK_DIR/logs/slurm/extract_%a.out" \
+    --wrap="$SETUP_ID; exec > $WORK_DIR/logs/extract_\$ID.log 2>&1; . /etc/profile.d/module.sh; module load $ANSYS_MODULE; $AEDT_ENV; $PY $HFSS/extract_one.py \$ID $FOLDERS $CLEANUP")
 echo "extract array: $extract_id"
